@@ -92,17 +92,21 @@
       },
       {
         "view": "bbcmicrobit-manager.board",
-        "contents": "To write programs for the micro:bit, add a language:\n[Add MicroPython support](command:extension.open?%5B%22carlosperate.bbcmicrobit-micropython%22%5D)\n[Add C++ support](command:extension.open?%5B%22carlosperate.bbcmicrobit-cpp%22%5D)",
+        "contents": "\u200b[Open micro:bit command palette](command:bbcmicrobit-manager.showMenu)"
+      },
+      {
+        "view": "bbcmicrobit-manager.board",
+        "contents": "\u200b\nTo write programs for the micro:bit, add a language:\n[Add MicroPython support](command:extension.open?%5B%22carlosperate.bbcmicrobit-micropython%22%5D)\n[Add C++ support](command:extension.open?%5B%22carlosperate.bbcmicrobit-cpp%22%5D)",
         "when": "bbcmicrobit-manager.offerMicroPython && bbcmicrobit-manager.offerCpp"
       },
       {
         "view": "bbcmicrobit-manager.board",
-        "contents": "To write programs for the micro:bit, add a language:\n[Add MicroPython support](command:extension.open?%5B%22carlosperate.bbcmicrobit-micropython%22%5D)",
+        "contents": "\u200b\nTo write programs for the micro:bit, add a language:\n[Add MicroPython support](command:extension.open?%5B%22carlosperate.bbcmicrobit-micropython%22%5D)",
         "when": "bbcmicrobit-manager.offerMicroPython && !bbcmicrobit-manager.offerCpp"
       },
       {
         "view": "bbcmicrobit-manager.board",
-        "contents": "To write programs for the micro:bit, add a language:\n[Add C++ support](command:extension.open?%5B%22carlosperate.bbcmicrobit-cpp%22%5D)",
+        "contents": "\u200b\nTo write programs for the micro:bit, add a language:\n[Add C++ support](command:extension.open?%5B%22carlosperate.bbcmicrobit-cpp%22%5D)",
         "when": "!bbcmicrobit-manager.offerMicroPython && bbcmicrobit-manager.offerCpp"
       }
     ],

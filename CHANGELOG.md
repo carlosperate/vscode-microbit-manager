@@ -1,5 +1,11 @@
 # Release Notes
 
+## v0.3.1 - Unreleased
+
+- Added to the sidebar panel an "Open micro:bit command palette" link under
+  the buttons. It opens the menu that can also be triggered from the status
+  bar.
+
 ## v0.3.0 - 2026/09/24
 
 - API 0.3.1: `commands.showMenu`, the status bar menu's command id, for a

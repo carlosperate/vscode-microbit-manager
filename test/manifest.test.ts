@@ -16,6 +16,7 @@ import {
 	CAN_COMBINE_CONTEXT,
 	CAN_PAIR_CONTEXT,
 	COMBINED_STATE,
+	COMMANDS,
 	CONTAINER_ID,
 	OFFERS,
 	PANEL_HIDDEN_STATE,
@@ -60,6 +61,26 @@ describe('the panel', () => {
 	 */
 	it('shows the view unless the user hid it', () => {
 		expect(views[0]?.when).toBe(`!${PANEL_HIDDEN_STATE}`);
+	});
+
+	/** VS Code draws a line that is only a link as a button, so a zero-width space ahead keeps this one a link. */
+	it('ends its buttons with a link to the menu, not one more button', () => {
+		const lines = manifest.contributes.viewsWelcome
+			.filter((entry) => !entry.when?.includes('.offer'))
+			.flatMap((entry) => entry.contents.split('\n'));
+		const loneLink = /^\[[^\]]*\]\([^)]*\)$/;
+		expect(lines[lines.length - 1]).toBe(`\u200b[Open micro:bit command palette](command:${COMMANDS.showMenu})`);
+		expect(lines.slice(0, -1).every((line) => loneLink.test(line))).toBe(true);
+	});
+
+	/** VS Code drops an empty line, so the gap is a line holding a zero-width space, which it keeps. */
+	it('leaves a blank line above the install links, and only while they show', () => {
+		const blank = '\u200b';
+		for (const entry of manifest.contributes.viewsWelcome) {
+			const [first, ...rest] = entry.contents.split('\n');
+			expect(first === blank, entry.contents).toBe(Boolean(entry.when?.includes('.offer')));
+			expect(rest).not.toContain(blank);
+		}
 	});
 
 	/** A key a clause reads and nothing sets is a button that never shows, with no error anywhere. */
