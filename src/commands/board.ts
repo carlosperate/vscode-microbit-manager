@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 
 import { PRODUCT } from '../config';
+import { BUSY, debugging } from '../debug/lock';
 import { hasSerialSession } from '../serial/eclipse';
 import { connectBoard, disconnectBoard } from '../usb/connection';
 
@@ -10,6 +11,7 @@ import { connectBoard, disconnectBoard } from '../usb/connection';
  * no reporting, so a success is the only thing left to say.
  */
 export async function connect(): Promise<void> {
+	if (refusedWhileDebugging()) return;
 	if (await connectBoard()) void vscode.window.showInformationMessage(`${PRODUCT}: the micro:bit is connected.`);
 }
 
@@ -22,7 +24,15 @@ export async function connect(): Promise<void> {
  * terminal that is plainly talking to a board, so it names what holds it.
  */
 export async function disconnect(): Promise<void> {
+	if (refusedWhileDebugging()) return;
 	await disconnectBoard(hasSerialSession('webserial'));
+}
+
+/** A new connection strands a debug session's calls on a device that has gone. */
+function refusedWhileDebugging(): boolean {
+	if (!debugging()) return false;
+	void vscode.window.showWarningMessage(BUSY.debug);
+	return true;
 }
 
 /**

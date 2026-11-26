@@ -42,19 +42,15 @@ export function board(): BoardInfo | undefined {
 
 const NO_BOARD = `${PRODUCT}: no micro:bit found. Plug one in and give it a moment to be ready.`;
 
+const WHICH_TO_FLASH = 'Which micro:bit do you want to flash?';
+
 /**
  * A volume search and a read of `DETAILS.TXT`, which is what connecting means
  * here. Every empty answer is explained first, a dismissed pick aside: the
  * caller trusts this, and says nothing of its own.
  */
 export async function connect(): Promise<BoardInfo | undefined> {
-	const found = await search();
-	if (found.length === 0) {
-		void vscode.window.showWarningMessage(NO_BOARD);
-		return undefined;
-	}
-
-	const picked = await choose(found);
+	const picked = await chooseBoard(WHICH_TO_FLASH);
 	// A hex already built goes onto this board fine, so it is a board with
 	// something missing rather than a failure to reach one.
 	if (picked && !picked.version) {
@@ -66,6 +62,16 @@ export async function connect(): Promise<BoardInfo | undefined> {
 	return board();
 }
 
+/** The drive found, or the one picked between two, `question` heading the pick; told if none. */
+export async function chooseBoard(question: string): Promise<Board | undefined> {
+	const found = await search();
+	if (found.length === 0) {
+		void vscode.window.showWarningMessage(NO_BOARD);
+		return undefined;
+	}
+	return choose(found, question);
+}
+
 /**
  * Copying bytes needs no version, so this works against a board whose version
  * could not be read, which `connect()` cannot answer for.
@@ -75,7 +81,7 @@ export async function flashHex(hex: HexSource, options?: { expect?: BoardInfo })
 	// that made it, so the next board plugged in inherits the name.
 	const expect = options?.expect;
 	const found = expect?.serialNumber ? await only(expect.serialNumber) : await search();
-	const target = expect ? found.find((board) => matches(board, expect)) : await choose(found);
+	const target = expect ? found.find((board) => matches(board, expect)) : await choose(found, WHICH_TO_FLASH);
 
 	if (!target) {
 		if (expect) {
@@ -150,11 +156,11 @@ async function refused(path: string): Promise<string | undefined> {
 /**
  * The rebuilt drive, once DAPLink has taken the hex off it, or nothing if that
  * never happens. Listed rather than read: a read cannot tell a file that has
- * gone from a drive that is mid-remount, and both happen here. Thirty seconds,
- * which is longer than a board takes to swallow a megabyte.
+ * gone from a drive that is mid-remount, and both happen here. A minute: a V2.2
+ * took 34 s over a 700 KB hex, and the write can return before macOS flushes it.
  */
 async function consumed(path: string): Promise<string[] | undefined> {
-	for (let attempt = 0; attempt < 60; attempt += 1) {
+	for (let attempt = 0; attempt < 120; attempt += 1) {
 		await pause(500);
 		const names = await quietIo.list(path).catch(() => undefined);
 		if (names && !names.includes(TARGET)) return names;
@@ -171,8 +177,8 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  * Two boards on a machine is a classroom, not an edge case, and the choice is
  * asked every time: flashing each of them in turn is the reason there are two.
  */
-async function choose(found: readonly Board[]): Promise<Board | undefined> {
-	attached = found.length <= 1 ? found[0] : await pick(found);
+async function choose(found: readonly Board[], question: string): Promise<Board | undefined> {
+	attached = found.length <= 1 ? found[0] : await pick(found, question);
 	return attached;
 }
 
@@ -228,14 +234,14 @@ const describe = (boards: readonly Board[]) =>
 	boards.map((entry) => `${entry.path} (${entry.version ?? 'unknown version'})`).join(', ');
 
 /** The one place the mount point earns its space: it tells two boards apart. */
-async function pick(boards: readonly Board[]): Promise<Board | undefined> {
+async function pick(boards: readonly Board[], question: string): Promise<Board | undefined> {
 	const picked = await vscode.window.showQuickPick(
 		boards.map((entry) => ({
 			label: entry.version ? `micro:bit ${entry.version}` : 'micro:bit',
 			description: entry.path,
 			board: entry,
 		})),
-		{ title: PRODUCT, placeHolder: 'Which micro:bit do you want to flash?' }
+		{ title: PRODUCT, placeHolder: question }
 	);
 	return picked?.board;
 }

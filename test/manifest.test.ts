@@ -18,18 +18,25 @@ import {
 	COMBINED_STATE,
 	COMMANDS,
 	CONTAINER_ID,
+	DEBUG_TYPE,
+	DEFAULT_DEBUG_CONFIGURATION,
 	OFFERS,
 	PANEL_HIDDEN_STATE,
 } from '../src/config';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Keyed by the platform each was built for, spelled as the manifest does: repo-root-relative, leading `./`. */
+/**
+ * The extension's own bundles, not GDB's workers, keyed by the platform each was built for and
+ * spelled as the manifest does: repo-root-relative, leading `./`.
+ */
 const written = new Map<string, string>(
-	getBuildOptions().map((options: { platform: string; outfile: string }) => [
-		options.platform,
-		`./${path.relative(root, options.outfile).split(path.sep).join('/')}`,
-	])
+	getBuildOptions()
+		.filter((options: { entryPoints: string[] }) => path.basename(options.entryPoints[0]) === 'extension.ts')
+		.map((options: { platform: string; outfile: string }) => [
+			options.platform,
+			`./${path.relative(root, options.outfile).split(path.sep).join('/')}`,
+		])
 );
 
 describe('manifest entry points', () => {
@@ -126,5 +133,18 @@ describe('the panel', () => {
 			}
 			expect(shown.length, 'one block, so the sentence shows once').toBe(missing.length ? 1 : 0);
 		}
+	});
+});
+
+/** A type the manifest names and the code does not register starts no session. */
+describe('the debugger', () => {
+	const [debuggerContribution] = manifest.contributes.debuggers;
+
+	it('is the type the code registers', () => {
+		expect(debuggerContribution.type).toBe(DEBUG_TYPE);
+	});
+
+	it('offers launch.json the configuration F5 uses with none', () => {
+		expect(debuggerContribution.initialConfigurations).toEqual([DEFAULT_DEBUG_CONFIGURATION]);
 	});
 });

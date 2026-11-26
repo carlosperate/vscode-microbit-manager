@@ -26,6 +26,11 @@ function activate(context) {
 	}
 
 	context.subscriptions.push(
+		// Only the extension naming a debug type may register its adapter, so the integration
+		// tests leave their fake-core session on globalThis, which every extension here shares.
+		vscode.debug.registerDebugAdapterDescriptorFactory('bbcmicrobit-manager-fake', {
+			createDebugAdapterDescriptor: (session) => globalThis.microbitFakeDebug?.(session),
+		}),
 		vscode.window.registerTreeDataProvider('fake-language.panel', { getChildren: () => [], getTreeItem: (item) => item }),
 		// What a real Flash does: ask which board, build for it, hand the bytes over.
 		vscode.commands.registerCommand('fake-language.flash', async () => {

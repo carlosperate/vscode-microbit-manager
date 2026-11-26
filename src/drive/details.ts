@@ -22,11 +22,12 @@ const BOARDS: Record<string, BoardVersion> = {
 /** Newer interface builds write the id on a line of its own. */
 const BOARD_ID = /^\s*Board ID:\s*([0-9a-f]{4})\b/im;
 
-/** Older ones only carry it as the first four digits of the unique id. */
-const UNIQUE_ID = /^\s*Unique ID:\s*([0-9a-f]{4})/im;
-
 /** `undefined` for anything unrecognised, including a file that was truncated. */
 export function boardVersion(details: string): BoardVersion | undefined {
-	const id = BOARD_ID.exec(details)?.[1] ?? UNIQUE_ID.exec(details)?.[1];
+	// Older interface builds carry the id only as the unique id's first four digits.
+	const id = BOARD_ID.exec(details)?.[1] ?? uniqueId(details)?.slice(0, 4);
 	return id ? BOARDS[id.toLowerCase()] : undefined;
 }
+
+/** The whole unique id, which DAPLink also gives its USB device as the serial number. */
+export const uniqueId = (details: string): string | undefined => /^\s*Unique ID:\s*([0-9a-f]+)/im.exec(details)?.[1];

@@ -1,7 +1,7 @@
 {
   "name": "fake-language",
   "displayName": "Fake Language",
-  "description": "A stand-in language extension for the bench and the integration tests. Registers one menu group, with a sidebar of one view, with the BBC micro:bit Manager.",
+  "description": "A stand-in language extension for the bench and the integration tests. Registers one menu group, with a sidebar of one view, with the BBC micro:bit Manager, and names the debug type the tests run against a fake core.",
   "version": "0.0.1",
   "publisher": "bbcmicrobit-test",
   "private": true,
@@ -24,6 +24,15 @@
     "virtualWorkspaces": true
   },
   "contributes": {
+    "debuggers": [
+      {
+        "type": "bbcmicrobit-manager-fake",
+        "label": "micro:bit, fake core (tests)",
+        "languages": [
+          "c"
+        ]
+      }
+    ],
     "viewsContainers": {
       "activitybar": [
         {

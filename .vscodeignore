@@ -8,6 +8,8 @@ config/**
 assets/icon.svg
 api/**
 node_modules/**
+!node_modules/usb/**
+!node_modules/@node-usb/**
 .gitignore
 .gitattributes
 **/tsconfig.json

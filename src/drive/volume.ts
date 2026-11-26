@@ -5,7 +5,7 @@
  * and waits out each dead one.
  */
 import type { BoardVersion } from '@microbit/microbit-connection';
-import { boardVersion } from './details';
+import { boardVersion, uniqueId } from './details';
 
 /** Injected so the search runs off a real machine. */
 export interface DriveIo {
@@ -31,6 +31,8 @@ export interface Board {
 	path: string;
 	/** Unknown builds a hex for every board rather than guessing. */
 	version: BoardVersion | undefined;
+	/** DAPLink gives its USB device the same id as the serial number. */
+	uniqueId?: string;
 }
 
 /** Every DAPLink build for a micro:bit writes one, so its absence is not a board. */
@@ -92,7 +94,8 @@ const mountParents = (platform: string, user: string): string[] =>
  */
 async function identify(io: DriveIo, path: string, platform: string): Promise<Board | undefined> {
 	const details = await io.read(join(platform, path, DETAILS)).catch(() => undefined);
-	return details === undefined ? undefined : { path, version: boardVersion(details) };
+	if (details === undefined) return undefined;
+	return { path, version: boardVersion(details), uniqueId: uniqueId(details) };
 }
 
 const join = (platform: string, dir: string, name: string) => `${dir}${platform === 'win32' ? '\\' : '/'}${name}`;

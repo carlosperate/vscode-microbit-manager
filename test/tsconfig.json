@@ -8,7 +8,9 @@
 	// tsserver uses the nearest tsconfig above the file it is checking.
 	"extends": "../tsconfig.json",
 	"compilerOptions": {
-		"types": ["vscode", "node", "w3c-web-serial", "w3c-web-usb"]
+		"types": ["vscode", "node", "w3c-web-serial", "w3c-web-usb"],
+		// A package's Node entry, as Node itself resolves it when the tests run.
+		"customConditions": ["node"]
 	},
 	"include": ["**/*.ts"]
 }

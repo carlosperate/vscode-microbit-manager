@@ -58,6 +58,9 @@ jobs:
       - name: Integration tests, desktop VS Code
         run: xvfb-run -a npm run test:integration:desktop
 
+      - name: Add node-usb for every desktop platform
+        run: node config/usb-platforms.mjs
+
       # Name and version from package.json, on release the check above matches the version to the tag.
       # vscode.dev refuses github.com/raw images (a 302 with no CORP header), raw.githubusercontent.com serves them.
       - name: Package VSIX
@@ -65,6 +68,10 @@ jobs:
           VSIX_NAME="$(node -p "require('./package.json').name")-$(node -p "require('./package.json').version").vsix"
           npx --yes @vscode/vsce package --out "$VSIX_NAME" --baseImagesUrl https://raw.githubusercontent.com/carlosperate/vscode-microbit-manager/HEAD/
           echo "VSIX_NAME=$VSIX_NAME" >> "$GITHUB_ENV"
+
+      # A VSIX missing a bundle or one platform's USB library installs fine and fails there only.
+      - name: Check the VSIX carries every host's files
+        run: node config/check-vsix.mjs "$VSIX_NAME"
 
       - name: Upload VSIX as workflow artifact
         uses: actions/upload-artifact@v7

@@ -370,6 +370,10 @@ async function reportNothingOfOurs(heldByTerminal: boolean): Promise<void> {
  */
 export const boardAttached = (): boolean => connection !== undefined && !isIdle(connection.status);
 
+/** The connection itself, for a debug session, which drives the board through its queue. */
+export const boardConnection = (): MicrobitUSBConnection | undefined =>
+	connection && isConnected(connection) ? connection : undefined;
+
 /** The terminal sees only the serial operations coordinated by this module. */
 export const getSerialTransport = (): SerialTransport | undefined => (boardAttached() ? serialTransport : undefined);
 

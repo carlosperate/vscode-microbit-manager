@@ -13,5 +13,7 @@ export default defineConfig({
 		// The VS Code downloads under these carry upstream's own test files, which
 		// are not ours to collect: vitest fails them for having no suite.
 		exclude: [...configDefaults.exclude, '**/.vscode-test-web/**', '**/.vscode-test/**'],
+		// GDB, as WebAssembly, needs JSPI and standard exceptions, which Node 24 has behind flags.
+		execArgv: ['--experimental-wasm-jspi', '--experimental-wasm-exnref'],
 	},
 });

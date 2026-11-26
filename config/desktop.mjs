@@ -44,7 +44,7 @@ const alongside = process.argv
 	.flatMap((argument) => extensionsIn(argument.slice('--extensionPath='.length), root));
 // `engines.vscode` is the floor, and its node is far older than the @types/node
 // this compiles against, so a node API newer than it compiles and then throws.
-// Only running there catches that: `--vscode-version=1.91.1`.
+// Only running there catches that: `--vscode-version=1.103.0`.
 const versionArgument = process.argv.find((argument) => argument.startsWith('--vscode-version='));
 const version = versionArgument?.slice('--vscode-version='.length);
 // Published extensions installed into the fresh profile, `--installExtension=<vsix>`,

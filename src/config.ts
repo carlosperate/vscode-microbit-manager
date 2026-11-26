@@ -82,3 +82,19 @@ export const SERIAL_MONITOR_EXTENSION = 'eclipse-cdt.serial-monitor';
  * chooser would hide them too, which is the right answer there as well.
  */
 export const CAN_PAIR_CONTEXT = 'bbcmicrobit-manager.canPair';
+
+/** The debug type, under this extension's prefix like every id here: `microbit.*` is taken. */
+export const DEBUG_TYPE = 'bbcmicrobit-manager';
+
+/**
+ * F5 with no launch.json, and the manifest's first configuration: what the C++ extension's
+ * build leaves in the folder, its sources named `/project/source/`.
+ */
+export const DEFAULT_DEBUG_CONFIGURATION = {
+	type: DEBUG_TYPE,
+	request: 'launch',
+	name: 'Debug on the micro:bit',
+	program: '${workspaceFolder}/MICROBIT.elf',
+	hex: '${workspaceFolder}/MICROBIT.hex',
+	sourceMap: { '/project/source/': '${workspaceFolder}/' },
+};

@@ -11,6 +11,7 @@ import {
 	PRODUCT,
 	SERIAL_MONITOR_EXTENSION,
 } from '../../src/config';
+import { checkADebugSessionOnAFakeCore } from './debug';
 
 /** The id the host gives this extension, from the manifest rather than a copy of it. */
 const EXTENSION_ID = `${manifest.publisher}.${manifest.name}`;
@@ -93,6 +94,7 @@ async function checks(): Promise<void> {
 	await checkPairingIsHiddenWhereItCannotHappen(extension);
 	await checkTheSerialCompanionIsOfferedNotRequired(extension);
 	checkAHexFileOffersTheFlash(extension);
+	await checkADebugSessionOnAFakeCore(extension, record);
 
 	if (!isApi(api)) return;
 	await checkTheFakeLanguageRegistered();

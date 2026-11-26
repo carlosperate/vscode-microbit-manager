@@ -15,10 +15,11 @@
   },
   "homepage": "https://github.com/carlosperate/vscode-microbit-manager#readme",
   "engines": {
-    "vscode": "^1.91.0"
+    "vscode": "^1.103.0"
   },
   "categories": [
     "Education",
+    "Debuggers",
     "Other"
   ],
   "keywords": [
@@ -47,6 +48,77 @@
     "virtualWorkspaces": true
   },
   "contributes": {
+    "breakpoints": [
+      {
+        "language": "c"
+      },
+      {
+        "language": "cpp"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "bbcmicrobit-manager",
+        "label": "BBC micro:bit",
+        "languages": [
+          "c",
+          "cpp"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "program"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "The program to debug: an ELF file built for the micro:bit V2.",
+                "default": "${workspaceFolder}/MICROBIT.elf"
+              },
+              "hex": {
+                "type": "string",
+                "description": "A hex file to flash before debugging, built with the program. Leave it out to debug the program already on the micro:bit."
+              },
+              "sourceMap": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Each path prefix in the program's debug information, with the folder its source files are in."
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "bbcmicrobit-manager",
+            "request": "launch",
+            "name": "Debug on the micro:bit",
+            "program": "${workspaceFolder}/MICROBIT.elf",
+            "hex": "${workspaceFolder}/MICROBIT.hex",
+            "sourceMap": {
+              "/project/source/": "${workspaceFolder}/"
+            }
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "BBC micro:bit: Debug on the micro:bit",
+            "description": "Flash a program and debug it on a micro:bit V2.",
+            "body": {
+              "type": "bbcmicrobit-manager",
+              "request": "launch",
+              "name": "Debug on the micro:bit",
+              "program": "^\"\\${workspaceFolder}/MICROBIT.elf\"",
+              "hex": "^\"\\${workspaceFolder}/MICROBIT.hex\"",
+              "sourceMap": {
+                "/project/source/": "^\"\\${workspaceFolder}/\""
+              }
+            }
+          }
+        ]
+      }
+    ],
     "viewsContainers": {
       "activitybar": [
         {
@@ -92,21 +164,21 @@
       },
       {
         "view": "bbcmicrobit-manager.board",
-        "contents": "\u200b[Open micro:bit command palette](command:bbcmicrobit-manager.showMenu)"
+        "contents": "​[Open micro:bit command palette](command:bbcmicrobit-manager.showMenu)"
       },
       {
         "view": "bbcmicrobit-manager.board",
-        "contents": "\u200b\nTo write programs for the micro:bit, add a language:\n[Add MicroPython support](command:extension.open?%5B%22carlosperate.bbcmicrobit-micropython%22%5D)\n[Add C++ support](command:extension.open?%5B%22carlosperate.bbcmicrobit-cpp%22%5D)",
+        "contents": "​\nTo write programs for the micro:bit, add a language:\n[Add MicroPython support](command:extension.open?%5B%22carlosperate.bbcmicrobit-micropython%22%5D)\n[Add C++ support](command:extension.open?%5B%22carlosperate.bbcmicrobit-cpp%22%5D)",
         "when": "bbcmicrobit-manager.offerMicroPython && bbcmicrobit-manager.offerCpp"
       },
       {
         "view": "bbcmicrobit-manager.board",
-        "contents": "\u200b\nTo write programs for the micro:bit, add a language:\n[Add MicroPython support](command:extension.open?%5B%22carlosperate.bbcmicrobit-micropython%22%5D)",
+        "contents": "​\nTo write programs for the micro:bit, add a language:\n[Add MicroPython support](command:extension.open?%5B%22carlosperate.bbcmicrobit-micropython%22%5D)",
         "when": "bbcmicrobit-manager.offerMicroPython && !bbcmicrobit-manager.offerCpp"
       },
       {
         "view": "bbcmicrobit-manager.board",
-        "contents": "\u200b\nTo write programs for the micro:bit, add a language:\n[Add C++ support](command:extension.open?%5B%22carlosperate.bbcmicrobit-cpp%22%5D)",
+        "contents": "​\nTo write programs for the micro:bit, add a language:\n[Add C++ support](command:extension.open?%5B%22carlosperate.bbcmicrobit-cpp%22%5D)",
         "when": "!bbcmicrobit-manager.offerMicroPython && bbcmicrobit-manager.offerCpp"
       }
     ],
@@ -213,7 +285,7 @@
     "vscode:prepublish": "npm run build",
     "build": "node config/esbuild.config.mjs",
     "build:icon": "node config/build-icon.mjs",
-    "build:integration": "esbuild test/integration/index.ts --bundle --outfile=test/integration/dist/index.js --format=cjs --platform=browser --main-fields=module,browser,main --external:vscode --log-level=warning",
+    "build:integration": "node config/esbuild.config.mjs --integration",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/node && tsc --noEmit -p test",
     "test": "vitest run --config config/vitest.config.mts",
     "test:watch": "vitest --config config/vitest.config.mts",
@@ -228,8 +300,9 @@
     "desktop:languages": "node config/with-extensions.mjs --desktop --extensionId=carlosperate.bbcmicrobit-micropython --extensionId=carlosperate.bbcmicrobit-cpp"
   },
   "devDependencies": {
+    "@types/events": "3.0.3",
     "@types/node": "^24.10.1",
-    "@types/vscode": "1.91.0",
+    "@types/vscode": "1.103.0",
     "@types/w3c-web-serial": "^1.0.8",
     "@types/w3c-web-usb": "1.0.14",
     "@vscode/test-electron": "^3.1.0",
@@ -240,6 +313,11 @@
   },
   "dependencies": {
     "@microbit/microbit-connection": "1.0.0",
-    "@microbit/microbit-universal-hex": "0.2.2"
+    "@microbit/microbit-universal-hex": "0.2.2",
+    "arm-none-eabi-gdb-wasm": "17.2.0-alpha.1",
+    "buffer": "6.0.3",
+    "cdt-gdb-adapter": "2.0.0",
+    "events": "3.3.0",
+    "usb": "3.3.1"
   }
 }

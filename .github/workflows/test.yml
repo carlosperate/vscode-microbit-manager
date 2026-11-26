@@ -49,3 +49,11 @@ jobs:
 
       - name: Integration tests, desktop VS Code
         run: ${{ matrix.xvfb }} npm run test:integration:desktop
+
+      # Packaged as a release is, on every push, so a release is never the first to find a file missing.
+      - name: Package the VSIX and check it carries every host's files
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          node config/usb-platforms.mjs
+          npx --yes @vscode/vsce package --out check.vsix
+          node config/check-vsix.mjs check.vsix

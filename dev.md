@@ -4,7 +4,7 @@
 ```sh
 npm install
 npm run typecheck   # tsc over src/, then over src/node/ and test/
-npm run build       # esbuild -> dist/browser.js and dist/node.js
+npm run build       # esbuild -> dist/browser.js, dist/node.js and GDB's two workers, plus GDB and the notices
 npm run build:icon  # assets/icon.svg -> assets/icon.png, transparent 256x256
 npm test            # vitest, the pure modules and the build guards
 npm run test:integration
@@ -79,20 +79,28 @@ on one side, a Node host against real `file:` URIs on the other.
 ## Packaging
 
 ```sh
-npx @vscode/vsce ls        # what would ship
-npx @vscode/vsce package   # a .vsix, for installing by hand
+node config/usb-platforms.mjs   # node-usb's native library for every desktop platform, not just this one
+npx @vscode/vsce ls             # what would ship
+npx @vscode/vsce package        # a .vsix, for installing by hand
+node config/check-vsix.mjs bbcmicrobit-manager-*.vsix   # fails naming any file a host needs and the VSIX lacks
 ```
+
+Without `usb-platforms.mjs` first, a VSIX debugs on this machine's platform only, and
+`check-vsix.mjs` says which platforms are missing. CI runs all three on every push, and the release
+workflow checks the VSIX it is about to publish.
 
 Releases are built and published via CI, triggered by a GitHub Release.
 
 ## Version floor
 
-`engines.vscode` is `^1.91.0`, which is what the micro:bit Web IDE pins. Its Node is far older than
-the `@types/node` this compiles against, so a Node API newer than it compiles here and throws there.
+`engines.vscode` is `^1.103.0`, the first desktop VS Code that can run the debugger (WebAssembly
+JSPI). It is one value for the web and the desktop, and a host below it skips the extension, loaded
+as a built-in or not, so the micro:bit Web IDE has to run 1.103 or later. Its Node is older than the
+`@types/node` this compiles against, so a Node API newer than it compiles here and throws there.
 Running against the floor is the only thing that catches it:
 
 ```sh
-npm run desktop -- --vscode-version=1.91.1
+npm run desktop -- --vscode-version=1.103.0
 ```
 
 The flag reaches the launcher through npm, and going via the script is what builds first: running

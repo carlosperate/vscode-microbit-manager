@@ -10,6 +10,9 @@ import { flashHexFile } from './commands/flashFile';
 import { showMenu } from './commands/showMenu';
 import { createLayoutCommands } from './commands/layout';
 import { COMMANDS, PRODUCT, type CommandId } from './config';
+import { BUSY, reserveBoard } from './debug/lock';
+import { registerDebugger } from './debug/register';
+import type { DebugHost } from './debug/session';
 import { createLog, log } from './log';
 import { MenuGroups } from './menuGroups';
 import { createSerialMonitor } from './serial/eclipse';
@@ -39,6 +42,8 @@ export interface Host {
 	boardState?(): BoardState;
 	/** How this host reaches a board, which is what the exported API is built from. */
 	access: BoardAccess;
+	/** How this host opens a board for a debug session and starts GDB's worker. */
+	debug: DebugHost;
 }
 
 export function activateHost(context: vscode.ExtensionContext, host: Host): MicrobitManagerApi {
@@ -50,6 +55,7 @@ export function activateHost(context: vscode.ExtensionContext, host: Host): Micr
 	// The status bar item belongs to whichever host built it: on web it tracks a
 	// live connection, so it is created with one rather than beside it.
 	host.start?.(context);
+	registerDebugger(context, host.debug);
 
 	// One object for the command and for the API, so a language extension and a
 	// button cannot start two flashes between them.
@@ -97,24 +103,19 @@ export function activateHost(context: vscode.ExtensionContext, host: Host): Micr
 
 /**
  * One flash at a time, whoever asked: the button, the Explorer, or a language
- * extension through the API. Both hosts take a board away for the length of
- * one, and neither can be started again part way through, so the rule and the
- * sentence that explains it live here rather than once per host.
+ * extension through the API, and none during a debug session, which flashes
+ * under the same reservation. Both hosts take a board away for the length of
+ * one, so the rule and the sentence that explains it live here, not per host.
  */
 function oneAtATime(flashHex: FlashHex): FlashHex {
-	let flashing: Promise<boolean> | undefined;
 	return (hex, options) => {
-		// Set before anything is awaited, or a double click gets past it.
-		if (flashing) {
-			void vscode.window.showInformationMessage(
-				`${PRODUCT}: the micro:bit is still being programmed. Wait for that to finish before flashing again.`
-			);
+		// Taken before anything is awaited, or a double click gets past it.
+		const release = reserveBoard('flash');
+		if (typeof release !== 'function') {
+			void vscode.window.showWarningMessage(BUSY[release]);
 			return Promise.resolve(false);
 		}
-		flashing = flashHex(hex, options).finally(() => {
-			flashing = undefined;
-		});
-		return flashing;
+		return flashHex(hex, options).finally(release);
 	};
 }
 

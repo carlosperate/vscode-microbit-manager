@@ -5,14 +5,17 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { boardVersion } from '../src/drive/details';
+import { boardVersion, uniqueId } from '../src/drive/details';
 import { boardAt, findBoards, matches, type DriveIo, type Machine, type Volume } from '../src/drive/volume';
 import { createDriveIo, machine, parseVolumes } from '../src/node/io';
+
+const V1_ID = '9900023419055e6500000000000000000000000097969901';
+const V2_ID = '9903360247474e450038500a00000024000000009796990b';
 
 /** A real V1 file, `Board ID` absent, as DAPLink 0234 writes it. */
 const V1_DETAILS = [
 	'# DAPLink Firmware - see https://mbed.com/daplink',
-	'Unique ID: 9900023419055e6500000000000000000000000097969901',
+	`Unique ID: ${V1_ID}`,
 	'HIC ID: 97969901',
 	'Auto Reset: 0',
 	'Automation allowed: 0',
@@ -28,7 +31,7 @@ const V1_DETAILS = [
 /** A real V2 file, which does carry `Board ID`, and a `9903` unique id agreeing with it. */
 const V2_DETAILS = [
 	'# DAPLink Firmware - see https://daplink.io',
-	'Unique ID: 9903360247474e450038500a00000024000000009796990b',
+	`Unique ID: ${V2_ID}`,
 	'HIC ID: 97969903',
 	'Auto Reset: 1',
 	'Automation allowed: 0',
@@ -85,6 +88,12 @@ describe('reading DETAILS.TXT', () => {
 		['9906', 'V2'],
 	])('reads board id %s as a %s', (id, version) => {
 		expect(boardVersion(`Unique ID: ${id}0000000000000000000000000000000000000000`)).toBe(version);
+	});
+
+	it('reads the whole unique id, the USB serial number', () => {
+		expect(uniqueId(V2_DETAILS)).toBe(V2_ID);
+		expect(uniqueId(V1_DETAILS)).toBe(V1_ID);
+		expect(uniqueId('HIC ID: 97969903')).toBeUndefined();
 	});
 });
 
@@ -200,7 +209,7 @@ describe('finding a mounted micro:bit', () => {
 	it('finds the board macOS mounted, and says which one it is', async () => {
 		const io = fakeIo({ '/Volumes': ['Macintosh HD', 'MICROBIT'] }, { '/Volumes/MICROBIT/DETAILS.TXT': V2_DETAILS });
 
-		expect(await findBoards(io, mac)).toEqual([{ path: '/Volumes/MICROBIT', version: 'V2' }]);
+		expect(await findBoards(io, mac)).toEqual([{ path: '/Volumes/MICROBIT', version: 'V2', uniqueId: V2_ID }]);
 	});
 
 	/**
@@ -214,7 +223,9 @@ describe('finding a mounted micro:bit', () => {
 			{ '/run/media/someone/MICROBIT/DETAILS.TXT': V1_DETAILS }
 		);
 
-		expect(await findBoards(io, linux)).toEqual([{ path: '/run/media/someone/MICROBIT', version: 'V1' }]);
+		expect(await findBoards(io, linux)).toEqual([
+			{ path: '/run/media/someone/MICROBIT', version: 'V1', uniqueId: V1_ID },
+		]);
 	});
 
 	it('finds nothing when no board is plugged in', async () => {
@@ -259,8 +270,8 @@ describe('finding a mounted micro:bit', () => {
 		);
 
 		expect(await findBoards(io, mac)).toEqual([
-			{ path: '/Volumes/MICROBIT', version: 'V1' },
-			{ path: '/Volumes/MICROBIT 1', version: 'V2' },
+			{ path: '/Volumes/MICROBIT', version: 'V1', uniqueId: V1_ID },
+			{ path: '/Volumes/MICROBIT 1', version: 'V2', uniqueId: V2_ID },
 		]);
 	});
 
@@ -284,7 +295,7 @@ describe('finding a mounted micro:bit', () => {
 		const io = fakeIo({ '/media': ['MICROBIT'] }, { '/media/MICROBIT/DETAILS.TXT': V2_DETAILS });
 
 		expect(await findBoards(io, { platform: 'linux', user: '' })).toEqual([
-			{ path: '/media/MICROBIT', version: 'V2' },
+			{ path: '/media/MICROBIT', version: 'V2', uniqueId: V2_ID },
 		]);
 	});
 
@@ -292,7 +303,7 @@ describe('finding a mounted micro:bit', () => {
 	it('takes the Windows volume the system named MICROBIT', async () => {
 		const io = fakeIo({}, { 'E:\\DETAILS.TXT': V2_DETAILS }, [{ name: 'MICROBIT', path: 'E:' }]);
 
-		expect(await findBoards(io, windows)).toEqual([{ path: 'E:', version: 'V2' }]);
+		expect(await findBoards(io, windows)).toEqual([{ path: 'E:', version: 'V2', uniqueId: V2_ID }]);
 	});
 
 	/**
@@ -349,7 +360,7 @@ describe('finding a mounted micro:bit', () => {
 		const io = fakeIo({}, { 'E:\\DETAILS.TXT': V2_DETAILS });
 		io.removableVolumes = () => Promise.reject(new Error('the query must not be reached'));
 
-		expect(await boardAt(io, windows, 'E:')).toEqual({ path: 'E:', version: 'V2' });
+		expect(await boardAt(io, windows, 'E:')).toEqual({ path: 'E:', version: 'V2', uniqueId: V2_ID });
 	});
 
 	it('reports nothing at a mount point the board has left', async () => {
