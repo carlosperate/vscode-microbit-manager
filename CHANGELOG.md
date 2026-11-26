@@ -5,14 +5,15 @@
 - Added to the sidebar panel an "Open micro:bit command palette" link under
   the buttons. It opens the menu that can also be triggered from the status
   bar.
-- Debugging on the micro:bit V2: a `bbcmicrobit-manager` debug type runs GDB, compiled to
-  WebAssembly, in VS Code on the web and the desktop. Breakpoints, stepping,
-  variables, the call stack and pause, from a `launch.json` naming the
-  program's ELF. Flashing and connecting are refused during a session.
+- Debugging on the micro:bit V2: a `bbcmicrobit-manager` debug type runs GDB,
+  compiled to WebAssembly, in VS Code on the web and the desktop.
+  Breakpoints, stepping, variables, the call stack and pause,
+  from a `launch.json` naming the program's ELF.
+- Flashing and WebUSB connecting are refused during a debug session.
 - Needs VS Code 1.103 or later, the first desktop version that can run the
   debugger.
 - Fix desktop flashing reporting a failure for a large hex the board took
-  after 30 seconds: it now waits a minute.
+  after 30 seconds: it now waits up to a minute.
 
 ## v0.3.0 - 2026/09/24
 

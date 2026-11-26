@@ -142,6 +142,20 @@ export async function checkADebugSessionOnAFakeCore(manager: vscode.Extension<un
 		const stack = await frames();
 		record('pause stops the running program', fake.state.halted, `${paused.body?.reason}, ${stack.length} frame(s)`);
 
+		// GDB reads no command while the program runs, so the adapter pauses it to insert one.
+		await Promise.resolve(session!.customRequest('continue', { threadId: 1 })).catch(() => undefined);
+		await until(() => !fake.state.halted, 5000);
+		from = messages.length;
+		vscode.debug.addBreakpoints([at(ADD_ONE)]);
+		const reached = await waitFor('stopped', from, 10_000, 'breakpoint').then(
+			() => true,
+			() => false
+		);
+		const hitLine = reached ? (await frames())[0]?.line : undefined;
+		const stops = messages.slice(from).filter((m) => m.event === 'stopped').map((m) => m.body?.reason);
+		record('a breakpoint added while the program runs is hit', hitLine === ADD_ONE, `line ${hitLine}, stops: ${stops.join(', ') || 'none'}`);
+		vscode.debug.removeBreakpoints(vscode.debug.breakpoints);
+
 		record("stopping ends the session and GDB's worker", await stop(), `${workers} worker(s) left`);
 		record('and leaves the board running, with no breakpoint and out of debug', released(), JSON.stringify(fake.state.comparators));
 

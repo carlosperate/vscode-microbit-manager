@@ -92,10 +92,14 @@ it("reads the desktop bundle's own navigator, never the host's", () => {
 	expect(browser).toContain('navigator.usb');
 });
 
-/** Which libraries the desktop bundle takes in: a new one there should be a decision. */
+/**
+ * Which libraries the desktop bundle takes in: a new one there should be a decision. The universal
+ * hex library picks the V2 program a debug session flashes over USB.
+ */
 it('pins the libraries the node bundle takes', () => {
 	expect(packages(node)).toEqual([
 		'@microbit/microbit-connection',
+		'@microbit/microbit-universal-hex',
 		'@vscode/debugadapter',
 		'arm-none-eabi-gdb-wasm',
 		'async-mutex',
