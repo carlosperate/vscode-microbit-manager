@@ -1,6 +1,6 @@
 # Release Notes
 
-## v0.4.0 - Unreleased
+## v0.4.0 - 2026/12/01
 
 - Added to the sidebar panel an "Open micro:bit command palette" link under
   the buttons. It opens the menu that can also be triggered from the status
