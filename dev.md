@@ -21,7 +21,9 @@ npm run desktop    # desktop VS Code, Node host, a fresh profile every launch
 ```
 
 All three open `test/workspace/`, the bench. It is checked in and deliberately small, so a manual
-check is repeatable rather than "make some files and see".
+check is repeatable rather than "make some files and see". F5 there flashes `board/`'s program
+to a micro:bit V2 and debugs it (`.vscode/launch.json`); `debug/`'s runs only on the tests' fake
+core.
 
 They load nothing else, so the panel shows both install links. The fixture adds a second group to
 the status bar menu, with nothing outside this repository:

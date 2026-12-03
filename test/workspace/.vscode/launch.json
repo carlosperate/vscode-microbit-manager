@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "bbcmicrobit-manager",
+      "request": "launch",
+      "name": "Debug on the micro:bit",
+      "program": "${workspaceFolder}/board/MICROBIT.elf",
+      "hex": "${workspaceFolder}/board/MICROBIT.hex",
+      "sourceMap": {
+        "/project/source/": "${workspaceFolder}/board/"
+      }
+    }
+  ]
+}

@@ -6,5 +6,6 @@ dist/
 *.vsix
 .env
 test/integration/dist/
-test/workspace/.vscode/
+test/workspace/.vscode/*
+!test/workspace/.vscode/launch.json
 web-integration.log

@@ -1,5 +1,9 @@
 # Release Notes
 
+## v0.5.1 - Unreleased
+
+- Update test workspace to have a micro:bit programme to debug.
+
 ## v0.5.0 - 2026/12/03
 
 - Peripheral Inspector and Memory Inspector extensions included, but can be
