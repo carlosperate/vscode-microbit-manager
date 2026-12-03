@@ -1,6 +1,6 @@
 # Release Notes
 
-## v0.4.1 - Unreleased
+## v0.5.0 - 2026/12/03
 
 - Peripheral Inspector and Memory Inspector extensions included, but can be
   uninstalled separately.
