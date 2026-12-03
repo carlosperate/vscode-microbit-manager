@@ -147,4 +147,20 @@ describe('the debugger', () => {
 	it('offers launch.json the configuration F5 uses with none', () => {
 		expect(debuggerContribution.initialConfigurations).toEqual([DEFAULT_DEBUG_CONFIGURATION]);
 	});
+
+	/** A default replaces the Memory Inspector's own list (1.3.0's four), so a type left out loses its variable tracking. */
+	it("adds its type to the Memory Inspector's, keeping the inspector's own", () => {
+		expect(manifest.contributes.configurationDefaults['memory-inspector.debugTypes']).toEqual([
+			'gdb',
+			'embedded-debug',
+			'arm-debugger',
+			'gdbtarget',
+			DEBUG_TYPE,
+		]);
+	});
+
+	/** The inspector hides the column its tracking fills. */
+	it("shows the Memory Inspector's Variables column", () => {
+		expect(manifest.contributes.configurationDefaults['memory-inspector.columns.variables']).toBe(true);
+	});
 });

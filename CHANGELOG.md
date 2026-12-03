@@ -1,5 +1,16 @@
 # Release Notes
 
+## v0.4.1 - Unreleased
+
+- Peripheral Inspector and Memory Inspector extensions included, but can be
+  uninstalled separately.
+- The micro:bit V2's nRF52833 SVD file is now included and passed to the
+  Peripheral Inspector. A configuration's own `definitionPath` still wins.
+- The Memory Inspector shows its Variables column, which names the variable
+  at each address in a micro:bit debug session.
+- Fix warning in the Debug Console showing "could not convert ... to UTF-32"
+  by updating GDB wasm package to v17.2.0-alpha.2.
+
 ## v0.4.0 - 2026/12/01
 
 - Added to the sidebar panel an "Open micro:bit command palette" link under

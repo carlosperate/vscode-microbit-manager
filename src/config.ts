@@ -98,3 +98,6 @@ export const DEFAULT_DEBUG_CONFIGURATION = {
 	hex: '${workspaceFolder}/MICROBIT.hex',
 	sourceMap: { '/project/source/': '${workspaceFolder}/' },
 };
+
+/** The nRF52833's registers, in this extension, which the Peripheral Inspector reads. */
+export const SVD_PATH = ['assets', 'nrfx', 'nrf52833.svd'];

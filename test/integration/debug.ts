@@ -57,13 +57,17 @@ export async function checkADebugSessionOnAFakeCore(manager: vscode.Extension<un
 		vscode.debug.onDidTerminateDebugSession(() => (live = false)),
 	];
 	// The manager's own resolution, which its real type gets from its provider.
-	const config = (await resolveDebugConfiguration(folder, {
-		type: TYPE,
-		request: 'launch',
-		name: 'Fake core',
-		program: '${workspaceFolder}/debug/program.elf',
-		sourceMap: { '/project/source/': '${workspaceFolder}/debug/' },
-	}))!;
+	const config = (await resolveDebugConfiguration(
+		folder,
+		{
+			type: TYPE,
+			request: 'launch',
+			name: 'Fake core',
+			program: '${workspaceFolder}/debug/program.elf',
+			sourceMap: { '/project/source/': '${workspaceFolder}/debug/' },
+		},
+		manager.extensionUri
+	))!;
 	const at = (line: number) => new vscode.SourceBreakpoint(new vscode.Location(source, new vscode.Position(line - 1, 0)));
 
 	async function waitFor(event: string, from: number, ms = 20_000, reason?: string): Promise<Message> {
@@ -199,6 +203,32 @@ export async function checkADebugSessionOnAFakeCore(manager: vscode.Extension<un
 		vscode.debug.removeBreakpoints(vscode.debug.breakpoints);
 		for (const disposable of disposables) disposable.dispose();
 	}
+}
+
+/** The Peripheral Inspector reads `definitionPath` with `fetch` when it is http(s), else through workspace.fs. */
+export async function checkTheConfigurationNamesTheSvd(manager: vscode.Extension<unknown>, record: Report): Promise<void> {
+	const folder = vscode.workspace.workspaceFolders?.[0];
+	const launch = { type: TYPE, request: 'launch', name: 'SVD', program: '${workspaceFolder}/debug/program.elf' };
+	const named = (await resolveDebugConfiguration(folder, { ...launch }, manager.extensionUri))?.definitionPath as string;
+	const expected = vscode.Uri.joinPath(manager.extensionUri, 'assets', 'nrfx', 'nrf52833.svd').toString();
+	let text = '';
+	try {
+		text = named.startsWith('http')
+			? await (await fetch(named)).text()
+			: new TextDecoder().decode(await vscode.workspace.fs.readFile(vscode.Uri.parse(named)));
+	} catch (error) {
+		text = String(error);
+	}
+	record(
+		"a debug configuration names the manager's nRF52833 SVD, which reads",
+		named === expected && text.includes('<name>nrf52833</name>'),
+		`${named}: ${text.length} characters`
+	);
+
+	const own = { ...launch, definitionPath: '${workspaceFolder}/my.svd' };
+	const kept = (await resolveDebugConfiguration(folder, own, manager.extensionUri))?.definitionPath;
+	const mine = folder && `${folder.uri.toString().replace(/\/$/, '')}/my.svd`;
+	record('one naming its own SVD keeps it, its folder put in as a URI', kept === mine, String(kept));
 }
 
 /**

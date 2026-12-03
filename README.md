@@ -58,6 +58,10 @@ Add a configuration to `.vscode/launch.json`, set a breakpoint and press F5:
 During the debug session, flashing and connecting or disconnecting the board
 are refused.
 
+[Peripheral Inspector](https://open-vsx.org/extension/eclipse-cdt/peripheral-inspector)
+and [Memory Inspector](https://open-vsx.org/extension/eclipse-cdt/memory-inspector)
+extensions are included.
+
 Limits:
 
 - Six breakpoints at a time, the board's hardware limit; stepping over a line
@@ -85,6 +89,7 @@ MIT.
 
 Debugging ships
 [GDB compiled to WebAssembly](https://github.com/carlosperate/arm-none-eabi-gdb-wasm),
-under the GNU GPL version 3 or later, and other libraries under their own
-licences. The notices of all of them ship inside the extension, in
+under the GNU GPL version 3 or later, Nordic Semiconductor's description of the
+nRF52833 (`assets/nrfx/nrf52833.svd`, BSD 3-clause), and other libraries under
+their own licences. The notices of all of them ship inside the extension, in
 `dist/licenses/`.

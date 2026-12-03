@@ -134,6 +134,9 @@ async function copyLicences(outDir) {
 	await cp(path.join(root, 'node_modules', 'arm-none-eabi-gdb-wasm', 'dist', 'licenses'), path.join(out, 'arm-none-eabi-gdb-wasm'), {
 		recursive: true,
 	});
+	// `assets/nrfx/` is CODAL's copy of nrfx 2.1.0's nRF52833 SVD (codal-nrf52 140d1be), what programs are built against.
+	await mkdir(path.join(out, 'nrfx'));
+	await copyFile(path.join(root, 'assets', 'nrfx', 'LICENSE'), path.join(out, 'nrfx', 'LICENSE'));
 }
 
 /** @param {string} [outDir] */

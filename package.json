@@ -39,7 +39,9 @@
     "ui"
   ],
   "extensionPack": [
-    "eclipse-cdt.serial-monitor"
+    "eclipse-cdt.serial-monitor",
+    "eclipse-cdt.memory-inspector",
+    "eclipse-cdt.peripheral-inspector"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -48,6 +50,16 @@
     "virtualWorkspaces": true
   },
   "contributes": {
+    "configurationDefaults": {
+      "memory-inspector.debugTypes": [
+        "gdb",
+        "embedded-debug",
+        "arm-debugger",
+        "gdbtarget",
+        "bbcmicrobit-manager"
+      ],
+      "memory-inspector.columns.variables": true
+    },
     "breakpoints": [
       {
         "language": "c"
@@ -314,7 +326,7 @@
   "dependencies": {
     "@microbit/microbit-connection": "1.0.0",
     "@microbit/microbit-universal-hex": "0.2.2",
-    "arm-none-eabi-gdb-wasm": "17.2.0-alpha.1",
+    "arm-none-eabi-gdb-wasm": "17.2.0-alpha.2",
     "buffer": "6.0.3",
     "cdt-gdb-adapter": "2.0.0",
     "events": "3.3.0",

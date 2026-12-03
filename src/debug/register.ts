@@ -4,12 +4,14 @@
  */
 import * as vscode from 'vscode';
 
-import { DEBUG_TYPE, DEFAULT_DEBUG_CONFIGURATION } from '../config';
+import { DEBUG_TYPE, DEFAULT_DEBUG_CONFIGURATION, SVD_PATH } from '../config';
 import { exists, MicrobitDebugSession, type DebugHost } from './session';
 
 export function registerDebugger(context: vscode.ExtensionContext, host: DebugHost): void {
 	context.subscriptions.push(
-		vscode.debug.registerDebugConfigurationProvider(DEBUG_TYPE, { resolveDebugConfiguration }),
+		vscode.debug.registerDebugConfigurationProvider(DEBUG_TYPE, {
+			resolveDebugConfiguration: (folder, config) => resolveDebugConfiguration(folder, config, context.extensionUri),
+		}),
 		vscode.debug.registerDebugAdapterDescriptorFactory(DEBUG_TYPE, {
 			createDebugAdapterDescriptor: () => inlineAdapter(host, context.extensionUri),
 		})
@@ -28,7 +30,8 @@ export const inlineAdapter = (host: DebugHost, extensionUri: vscode.Uri): vscode
  */
 export async function resolveDebugConfiguration(
 	folder: vscode.WorkspaceFolder | undefined,
-	config: vscode.DebugConfiguration
+	config: vscode.DebugConfiguration,
+	extensionUri: vscode.Uri
 ): Promise<vscode.DebugConfiguration | undefined> {
 	if (!config.type && !config.request && !config.name) {
 		config = structuredClone(DEFAULT_DEBUG_CONFIGURATION);
@@ -40,10 +43,15 @@ export async function resolveDebugConfiguration(
 		void vscode.window.showErrorMessage('A micro:bit debug configuration needs "program", the ELF to debug.');
 		return undefined;
 	}
+	// A URI, which the Peripheral Inspector fetches when it is http(s) and reads through workspace.fs otherwise.
+	if (typeof config.definitionPath !== 'string' || !config.definitionPath) {
+		config.definitionPath = vscode.Uri.joinPath(extensionUri, ...SVD_PATH).toString();
+	}
 	if (!folder) return config;
 	const root = folder.uri.toString().replace(/\/$/, '');
 	const substitute = (value: string) => value.split('${workspaceFolder}').join(root);
 	config.program = substitute(config.program);
+	config.definitionPath = substitute(config.definitionPath);
 	if (typeof config.hex === 'string') config.hex = substitute(config.hex);
 	if (config.sourceMap && typeof config.sourceMap === 'object') {
 		config.sourceMap = Object.fromEntries(
