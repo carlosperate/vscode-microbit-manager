@@ -22,7 +22,7 @@ import { log } from '../log';
 import { describeError } from '../ui/errors';
 import { isLive } from '../usb/policy';
 import { Core, sleep } from './core';
-import { GdbProcess, type GdbWorker } from './gdbProcess';
+import { GDB_ARGS, GdbProcess, type GdbWorker } from './gdbProcess';
 import { BUSY, reserveBoard } from './lock';
 import { createPathMap, hasScheme, mapSources, withoutUnreadable, type PathMap, type SourceMap } from './paths';
 import { GdbServer } from './server';
@@ -290,7 +290,7 @@ class Launcher {
 				type: 'start',
 				wasm,
 				files: { [PROGRAM]: files.elf },
-				args: ['--interpreter=mi2', '-nx', '-q'],
+				args: GDB_ARGS,
 				script: this.#host.gdbScript,
 			},
 			[wasm]

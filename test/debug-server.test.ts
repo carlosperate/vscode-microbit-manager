@@ -8,6 +8,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { Core } from '../src/debug/core';
+import { GDB_ARGS } from '../src/debug/gdbProcess';
 import { GdbServer } from '../src/debug/server';
 import { C_MASKINTS, createFakeCore, RESET_HANDLER, type FakeCore } from './fixtures/fake-core';
 
@@ -76,7 +77,7 @@ beforeAll(async () => {
 	server = new GdbServer(await Core.attach(fake), (bytes) => gdb.remote(bytes));
 	gdb = await startGdb({
 		files: { '/program.elf': ELF },
-		args: ['--interpreter=mi2', '-nx', '-q'],
+		args: GDB_ARGS,
 		onStdout,
 		onStderr: () => {},
 		onRemote: (bytes) => server.receive(bytes),
@@ -114,6 +115,12 @@ describe('GDB through the server', () => {
 		expect(stopped).toContain('func="add_one"');
 		// GDB takes its breakpoints out at every stop, so what is left is the FPB switched on.
 		expect(fake.state.fpbEnabled).toBe(true);
+	});
+
+	/** The connect and a breakpoint print their stop to the console too, where a source line would warn. */
+	it('prints a stop as its location, never a missing source file', () => {
+		expect(lines).toContain('~"Breakpoint 1, add_one (value=0) at program.c:5\\n"');
+		expect(lines.join('\n')).not.toMatch(/No such file|\\tin program\.c/);
 	});
 
 	it("refuses a seventh breakpoint with GDB's own message", async () => {

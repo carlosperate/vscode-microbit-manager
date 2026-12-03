@@ -7,6 +7,12 @@ import { EventEmitter } from 'events';
 
 import type { FromWorker, ToWorker } from './gdbWorker';
 
+/**
+ * GDB's command line. GDB has the program but none of its sources, so printing a stop's source
+ * line would warn "No such file or directory": it prints the stop's location alone.
+ */
+export const GDB_ARGS = ['--interpreter=mi2', '-nx', '-q', '-iex', 'set print frame-info location'];
+
 /** A port to GDB's worker, as each host makes one. */
 export interface GdbWorker {
 	post(message: ToWorker, transfer?: ArrayBuffer[]): void;

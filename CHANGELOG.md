@@ -2,6 +2,8 @@
 
 ## v0.5.1 - Unreleased
 
+- Fix the Debug Console showing "warning: ... No such file or directory" at a
+  breakpoint or pause, now it shows where the program stopped instead.
 - Update test workspace to have a micro:bit programme to debug.
 
 ## v0.5.0 - 2026/12/03
