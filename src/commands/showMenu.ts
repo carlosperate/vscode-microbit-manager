@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 
 import { PRODUCT } from '../config';
 import { menuCommands, menuSections, type BoardState, type Contributed, type PaletteEntry } from '../ui/menu';
+import { opensMemory } from './openMemorySetting';
 
 type Item = vscode.QuickPickItem & { command?: string };
 
@@ -19,7 +20,7 @@ export async function showMenu(
 ): Promise<void> {
 	const contributed: Contributed[] = context.extension.packageJSON?.contributes?.commands ?? [];
 	const palette: PaletteEntry[] = context.extension.packageJSON?.contributes?.menus?.commandPalette ?? [];
-	const entries = menuCommands(contributed, palette, board, groups, panelHidden);
+	const entries = menuCommands(contributed, palette, board, groups, { panelHidden, opensMemory: opensMemory() });
 
 	// Separators name who owns each part, so two languages' "Flash" and ours read apart.
 	const items: Item[] = [];

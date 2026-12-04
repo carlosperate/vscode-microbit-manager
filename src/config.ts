@@ -14,7 +14,13 @@ export const COMMANDS = {
 	separateSidebars: 'bbcmicrobit-manager.separateSidebars',
 	hidePanel: 'bbcmicrobit-manager.hidePanel',
 	showPanel: 'bbcmicrobit-manager.showPanel',
+	/** Each sets `OPEN_MEMORY_SETTING`, so only the one that would change it is offered. */
+	openMemoryWhenDebugging: 'bbcmicrobit-manager.openMemoryInspectorWhenDebugging',
+	dontOpenMemoryWhenDebugging: 'bbcmicrobit-manager.dontOpenMemoryInspectorWhenDebugging',
 } as const;
+
+/** Whether the Memory Inspector opens beside the code at a debug session's first stop. */
+export const OPEN_MEMORY_SETTING = 'bbcmicrobit-manager.debug.openMemoryInspector';
 
 export type CommandId = (typeof COMMANDS)[keyof typeof COMMANDS];
 

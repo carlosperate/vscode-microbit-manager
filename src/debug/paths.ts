@@ -52,14 +52,13 @@ export function createPathMap(sourceMap: SourceMap, asUri: (path: string) => str
 
 interface Frame {
 	source?: { path?: string };
-	presentationHint?: string;
 }
 
 /**
- * Frames whose file cannot be read lose their source, in place, and VS Code shows their
- * disassembly: given a path it shows an error, given only a name a placeholder. A library built
- * elsewhere, as CODAL is, names files not on this computer. `trusted` paths, which a prefix
- * mapped, are not checked; `checked` keeps each answer, for a session to pass every stop.
+ * Frames whose file cannot be read lose their source, in place, so VS Code lists them as
+ * "Unknown Source" and focuses the first frame it can open: given a path it shows an error, given
+ * only a name a placeholder. A library built elsewhere, as CODAL is, names files not on this
+ * computer. `trusted` paths, which a prefix mapped, are not checked; `checked` keeps each answer.
  */
 export async function withoutUnreadable(
 	frames: Frame[],
@@ -73,8 +72,8 @@ export async function withoutUnreadable(
 			if (!path || trusted(path)) return;
 			if (!checked.has(path)) checked.set(path, readable(path));
 			if (await checked.get(path)) return;
+			// Not `subtle`: VS Code folds those away, and a stop with no file left shows nothing.
 			delete frame.source;
-			frame.presentationHint = 'subtle';
 		})
 	);
 }

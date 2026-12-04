@@ -35,6 +35,21 @@ export interface Board {
 	uniqueId?: string;
 }
 
+/** A drive read past its time limit: macOS can leave a board's drive unanswered until it is replugged. */
+export class DriveNotAnswering extends Error {
+	constructor(readonly path: string) {
+		super(`${path} did not answer`);
+	}
+}
+
+/** Any other failed read is not a board; one that hangs is said, not passed off as none. */
+const unlessHung =
+	<T>(none: T) =>
+	(error: unknown): T => {
+		if (error instanceof DriveNotAnswering) throw error;
+		return none;
+	};
+
 /** Every DAPLink build for a micro:bit writes one, so its absence is not a board. */
 const DETAILS = 'DETAILS.TXT';
 
@@ -75,7 +90,7 @@ async function candidates(io: DriveIo, { platform, user }: Machine): Promise<str
 	const paths: string[] = [];
 	for (const parent of mountParents(platform, user)) {
 		// Most machines have only one of these.
-		const names = await io.list(parent).catch(() => []);
+		const names = await io.list(parent).catch(unlessHung<string[]>([]));
 		for (const name of names) if (VOLUME_NAME.test(name)) paths.push(`${parent}/${name}`);
 	}
 	return paths;
@@ -93,7 +108,7 @@ const mountParents = (platform: string, user: string): string[] =>
  * board it can still copy a hex to.
  */
 async function identify(io: DriveIo, path: string, platform: string): Promise<Board | undefined> {
-	const details = await io.read(join(platform, path, DETAILS)).catch(() => undefined);
+	const details = await io.read(join(platform, path, DETAILS)).catch(unlessHung(undefined));
 	if (details === undefined) return undefined;
 	return { path, version: boardVersion(details), uniqueId: uniqueId(details) };
 }

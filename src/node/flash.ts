@@ -7,7 +7,7 @@ import type { BoardInfo, HexSource } from '../../api';
 import * as vscode from 'vscode';
 
 import { PRODUCT } from '../config';
-import { boardAt, findBoards, matches, type Board } from '../drive/volume';
+import { boardAt, DriveNotAnswering, findBoards, matches, type Board } from '../drive/volume';
 import { log } from '../log';
 import { createDriveIo, machine } from './io';
 
@@ -42,6 +42,8 @@ export function board(): BoardInfo | undefined {
 
 const NO_BOARD = `${PRODUCT}: no micro:bit found. Plug one in and give it a moment to be ready.`;
 
+const NOT_ANSWERING = `${PRODUCT}: the micro:bit's drive is not answering. Unplug the micro:bit and plug it back in.`;
+
 const WHICH_TO_FLASH = 'Which micro:bit do you want to flash?';
 
 /**
@@ -65,11 +67,9 @@ export async function connect(): Promise<BoardInfo | undefined> {
 /** The drive found, or the one picked between two, `question` heading the pick; told if none. */
 export async function chooseBoard(question: string): Promise<Board | undefined> {
 	const found = await search();
-	if (found.length === 0) {
-		void vscode.window.showWarningMessage(NO_BOARD);
-		return undefined;
-	}
-	return choose(found, question);
+	if (found?.length === 0) void vscode.window.showWarningMessage(NO_BOARD);
+	// Even with none, so `board()` stops naming the last one found.
+	return choose(found ?? [], question);
 }
 
 /**
@@ -81,6 +81,7 @@ export async function flashHex(hex: HexSource, options?: { expect?: BoardInfo })
 	// that made it, so the next board plugged in inherits the name.
 	const expect = options?.expect;
 	const found = expect?.serialNumber ? await only(expect.serialNumber) : await search();
+	if (!found) return false;
 	const target = expect ? found.find((board) => matches(board, expect)) : await choose(found, WHICH_TO_FLASH);
 
 	if (!target) {
@@ -186,19 +187,27 @@ async function choose(found: readonly Board[], question: string): Promise<Board 
  * The one mount point a board already named, rather than a search: on Windows a
  * search is a PowerShell query, and this runs on the way into every flash.
  */
-async function only(path: string): Promise<Board[]> {
-	const found = await boardAt(driveIo, machine(), path).catch(() => undefined);
-	return found ? [found] : [];
+const only = (path: string): Promise<Board[] | undefined> =>
+	answering(async () => {
+		const found = await boardAt(driveIo, machine(), path);
+		return found ? [found] : [];
+	});
+
+async function search(): Promise<Board[] | undefined> {
+	const boards = await answering(() => findBoards(driveIo, machine()));
+	if (boards) log(`Found ${boards.length} micro:bit drive(s)${boards.length ? `: ${describe(boards)}` : ''}`);
+	return boards;
 }
 
-async function search(): Promise<Board[]> {
+/** Undefined once the user has been told the drive is not answering; any other failure finds none. */
+async function answering(look: () => Promise<Board[]>): Promise<Board[] | undefined> {
 	try {
-		const boards = await findBoards(driveIo, machine());
-		log(`Found ${boards.length} micro:bit drive(s)${boards.length ? `: ${describe(boards)}` : ''}`);
-		return boards;
+		return await look();
 	} catch (error) {
 		log(`Could not look for a micro:bit drive: ${String(error)}`);
-		return [];
+		if (!(error instanceof DriveNotAnswering)) return [];
+		void vscode.window.showErrorMessage(NOT_ANSWERING);
+		return undefined;
 	}
 }
 

@@ -3,11 +3,11 @@
  * is a board plugged into somebody's machine, so every path below is the shape
  * an operating system puts a removable volume at rather than one that exists.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { boardVersion, uniqueId } from '../src/drive/details';
-import { boardAt, findBoards, matches, type DriveIo, type Machine, type Volume } from '../src/drive/volume';
-import { createDriveIo, machine, parseVolumes } from '../src/node/io';
+import { boardAt, DriveNotAnswering, findBoards, matches, type DriveIo, type Machine, type Volume } from '../src/drive/volume';
+import { createDriveIo, DRIVE_MS, machine, parseVolumes, timeLimited } from '../src/node/io';
 
 const V1_ID = '9900023419055e6500000000000000000000000097969901';
 const V2_ID = '9903360247474e450038500a00000024000000009796990b';
@@ -365,6 +365,70 @@ describe('finding a mounted micro:bit', () => {
 
 	it('reports nothing at a mount point the board has left', async () => {
 		expect(await boardAt(fakeIo({}, {}), mac, '/Volumes/MICROBIT')).toBeUndefined();
+	});
+
+	/** Told apart from no board, which would have the user plug in a board that is plugged in. */
+	it('says a drive is not answering rather than that there is no board', async () => {
+		const io = fakeIo({ '/Volumes': ['MICROBIT'] }, {});
+		io.read = (path) => Promise.reject(new DriveNotAnswering(path));
+
+		await expect(findBoards(io, mac)).rejects.toBeInstanceOf(DriveNotAnswering);
+		await expect(boardAt(io, mac, '/Volumes/MICROBIT')).rejects.toBeInstanceOf(DriveNotAnswering);
+		io.list = (path) => Promise.reject(new DriveNotAnswering(path));
+		await expect(findBoards(io, mac)).rejects.toBeInstanceOf(DriveNotAnswering);
+	});
+});
+
+describe('a drive that stops answering', () => {
+	it('gives up on a read, and starts no other drive read until that one ends', async () => {
+		vi.useFakeTimers();
+		try {
+			let replug!: () => void;
+			const stuck = timeLimited('/Volumes/MICROBIT/DETAILS.TXT', () => new Promise<string>((resolve) => (replug = () => resolve(''))));
+			const failed = expect(stuck).rejects.toBeInstanceOf(DriveNotAnswering);
+			await vi.advanceTimersByTimeAsync(DRIVE_MS);
+			await failed;
+
+			let started = false;
+			const next = () => {
+				started = true;
+				return Promise.resolve(['MICROBIT']);
+			};
+			await expect(timeLimited('/Volumes', next)).rejects.toBeInstanceOf(DriveNotAnswering);
+			expect(started).toBe(false);
+
+			replug();
+			await vi.advanceTimersByTimeAsync(0);
+			await expect(timeLimited('/Volumes', next)).resolves.toEqual(['MICROBIT']);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('reads one drive at a time, so two that stop answering hold one file thread, not two', async () => {
+		vi.useFakeTimers();
+		try {
+			let replug!: () => void;
+			const first = timeLimited('/Volumes/MICROBIT/DETAILS.TXT', () => new Promise<string>((resolve) => (replug = () => resolve(''))));
+			let started = false;
+			const second = timeLimited('/Volumes/MICROBIT 1/DETAILS.TXT', () => {
+				started = true;
+				return new Promise<string>(() => {});
+			});
+			const failed = Promise.all([expect(first).rejects.toBeInstanceOf(DriveNotAnswering), expect(second).rejects.toBeInstanceOf(DriveNotAnswering)]);
+			await vi.advanceTimersByTimeAsync(DRIVE_MS);
+			await failed;
+			expect(started).toBe(false);
+			replug();
+			await vi.advanceTimersByTimeAsync(0);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('passes a quick answer and a quick failure straight through', async () => {
+		await expect(timeLimited('/Volumes', () => Promise.resolve(['MICROBIT']))).resolves.toEqual(['MICROBIT']);
+		await expect(timeLimited('/Volumes/NOPE', () => Promise.reject(new Error('ENOENT')))).rejects.toThrow('ENOENT');
 	});
 });
 

@@ -9,6 +9,7 @@ import { createApi } from './api';
 import { flashHexFile } from './commands/flashFile';
 import { showMenu } from './commands/showMenu';
 import { createLayoutCommands } from './commands/layout';
+import { setOpenMemory } from './commands/openMemorySetting';
 import { COMMANDS, PRODUCT, type CommandId } from './config';
 import { BUSY, reserveBoard } from './debug/lock';
 import { registerDebugger } from './debug/register';
@@ -74,6 +75,8 @@ export function activateHost(context: vscode.ExtensionContext, host: Host): Micr
 		[COMMANDS.separateSidebars]: layout.separate,
 		[COMMANDS.hidePanel]: layout.hidePanel,
 		[COMMANDS.showPanel]: layout.showPanel,
+		[COMMANDS.openMemoryWhenDebugging]: setOpenMemory(true),
+		[COMMANDS.dontOpenMemoryWhenDebugging]: setOpenMemory(false),
 	};
 
 	// Manifest titles keep stub notifications in sync with the command palette.

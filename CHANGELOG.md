@@ -3,8 +3,31 @@
 ## v0.5.1 - Unreleased
 
 - Fix the Debug Console showing "warning: ... No such file or directory" at a
-  breakpoint or pause, now it shows where the program stopped instead.
+  breakpoint or pause.
 - Update test workspace to have a micro:bit programme to debug.
+- The Memory Inspector can open beside the code at the first stop of a debug
+  session. Off by default: the micro:bit menu and the
+  `bbcmicrobit-manager.debug.openMemoryInspector` setting turn it on and off.
+- Fix the local variables showing collapsed at the first stop of a debug
+  session, by opening Run and Debug as the session starts.
+- Fix the call stack looking empty when paused in code whose source files are
+  not available, such as CODAL's idle loop: those frames now show as
+  "Unknown Source", and clicking one shows its variables.
+- Fix the Memory Inspector's Variables column showing no variable names in a
+  micro:bit debug session.
+- Fix a debug session sometimes failing to start with "Protocol error with
+  Rcmd: 05" after a changed program is flashed: the micro:bit is busy for a
+  moment while the new program first starts, and the debugger now waits for it.
+- Fix stopping a debug session while it flashes or first connects to the
+  micro:bit, which let Flash or another session start on the board midway.
+  The board now stays reserved until that finishes.
+- Fix Flash sometimes being refused as "a debug session is using the
+  micro:bit" right after stopping a debug session.
+- Fix the Debug Console showing "get_tty_state failed: Not a tty" as a session
+  connects, by updating `arm-none-eabi-gdb-wasm` to 17.2.0-alpha.3.
+- Fix Flash and debugging on the desktop waiting forever, with no message,
+  when the micro:bit's drive stops answering.
+  They now say to unplug the micro:bit and plug it back in.
 
 ## v0.5.0 - 2026/12/03
 

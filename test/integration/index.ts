@@ -8,9 +8,11 @@ import {
 	CAN_PAIR_CONTEXT,
 	COMMANDS,
 	CONTAINER_ID,
+	OPEN_MEMORY_SETTING,
 	PRODUCT,
 	SERIAL_MONITOR_EXTENSION,
 } from '../../src/config';
+import { exists } from '../../src/debug/session';
 import { checkADebugSessionOnAFakeCore, checkTheConfigurationNamesTheSvd } from './debug';
 
 /** The id the host gives this extension, from the manifest rather than a copy of it. */
@@ -96,11 +98,36 @@ async function checks(): Promise<void> {
 	checkAHexFileOffersTheFlash(extension);
 	await checkTheConfigurationNamesTheSvd(extension, record);
 	await checkADebugSessionOnAFakeCore(extension, record);
+	await checkTheMemorySettingCommandsChangeWhatTakesEffect();
 
 	if (!isApi(api)) return;
 	await checkTheFakeLanguageRegistered();
 	checkAMenuGroupRegistersAndIsGuarded(api);
 	await checkTheLayoutCommandsRun();
+}
+
+/** A workspace's own value wins over the global one, so the menu's commands change that one. */
+async function checkTheMemorySettingCommandsChangeWhatTakesEffect(): Promise<void> {
+	const folder = vscode.workspace.workspaceFolders?.[0];
+	const file = folder && vscode.Uri.joinPath(folder.uri, '.vscode', 'settings.json');
+	const had = file && (await exists(file));
+	const settings = () => vscode.workspace.getConfiguration();
+	try {
+		await settings().update(OPEN_MEMORY_SETTING, false, vscode.ConfigurationTarget.Workspace);
+		await vscode.commands.executeCommand(COMMANDS.openMemoryWhenDebugging);
+		const on = settings().get(OPEN_MEMORY_SETTING);
+		await vscode.commands.executeCommand(COMMANDS.dontOpenMemoryWhenDebugging);
+		const off = settings().get(OPEN_MEMORY_SETTING);
+		const global = settings().inspect(OPEN_MEMORY_SETTING)?.globalValue;
+		record(
+			"the Memory Inspector commands change the setting where it takes effect, a workspace's own value included",
+			on === true && off === false && global === undefined,
+			`after turning on ${String(on)}, after turning off ${String(off)}; global value ${String(global)}`
+		);
+	} finally {
+		await settings().update(OPEN_MEMORY_SETTING, undefined, vscode.ConfigurationTarget.Workspace);
+		if (file && !had) await Promise.resolve(vscode.workspace.fs.delete(file)).catch(() => undefined);
+	}
 }
 
 const isApi = (api: unknown): api is MicrobitManagerApi =>

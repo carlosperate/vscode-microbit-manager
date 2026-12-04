@@ -111,10 +111,18 @@ describe('the status bar menu', () => {
 	it('offers Show Panel after our work, and only while the panel is hidden', () => {
 		const withShow = contributed(COMMANDS.connect, COMMANDS.disconnect, COMMANDS.showPanel, ...WORK);
 		const shown = (board: BoardState, hidden: boolean) =>
-			menuCommands(withShow, [], board, [], hidden).map((entry) => entry.command);
+			menuCommands(withShow, [], board, [], { panelHidden: hidden }).map((entry) => entry.command);
 		expect(shown('disconnected', true)).toEqual([COMMANDS.connect, ...WORK, COMMANDS.showPanel]);
 		expect(shown('connected', true)).toEqual([...WORK, COMMANDS.showPanel, COMMANDS.disconnect]);
 		expect(shown('disconnected', false)).not.toContain(COMMANDS.showPanel);
+	});
+
+	it('offers the one Memory Inspector toggle that changes the setting, after our work', () => {
+		const toggles = [COMMANDS.openMemoryWhenDebugging, COMMANDS.dontOpenMemoryWhenDebugging];
+		const shown = (opens: boolean) =>
+			menuCommands(contributed(...toggles, ...WORK), [], 'unpairable', [], { opensMemory: opens }).map((entry) => entry.command);
+		expect(shown(true)).toEqual([...WORK, COMMANDS.dontOpenMemoryWhenDebugging]);
+		expect(shown(false)).toEqual([...WORK, COMMANDS.openMemoryWhenDebugging]);
 	});
 
 	/**

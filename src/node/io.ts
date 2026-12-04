@@ -4,9 +4,41 @@ import { readdir, readFile } from 'node:fs/promises';
 import { userInfo } from 'node:os';
 import { promisify } from 'node:util';
 
-import type { DriveIo, Machine, Volume } from '../drive/volume';
+import { DriveNotAnswering, type DriveIo, type Machine, type Volume } from '../drive/volume';
 
 const run = promisify(execFile);
+
+/** A healthy drive answers in milliseconds, and one macOS has stopped serving never does. */
+export const DRIVE_MS = 5000;
+
+/**
+ * A read past its time limit still holds one of Node's four file threads until the board is
+ * replugged, so drive reads go one at a time and none starts while one is hung: a few more would
+ * stall every file read in the extension host. Shared by every `DriveIo`, as the threads are.
+ */
+let hung = false;
+let queue: Promise<unknown> = Promise.resolve();
+
+export function timeLimited<T>(path: string, work: () => Promise<T>): Promise<T> {
+	const turn = queue.then(() => withLimit(path, work));
+	queue = turn.catch(() => undefined);
+	return turn;
+}
+
+function withLimit<T>(path: string, work: () => Promise<T>): Promise<T> {
+	if (hung) return Promise.reject(new DriveNotAnswering(path));
+	const reading = work();
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const late = new Promise<never>((_resolve, reject) => {
+		timer = setTimeout(() => {
+			hung = true;
+			const ended = () => (hung = false);
+			void reading.then(ended, ended);
+			reject(new DriveNotAnswering(path));
+		}, DRIVE_MS);
+	});
+	return Promise.race([reading, late]).finally(() => clearTimeout(timer));
+}
 
 /**
  * A wedged storage service must not hang Flash forever. Not 10s: a cold
@@ -47,9 +79,9 @@ export function createDriveIo(note: (message: string) => void): DriveIo {
 		});
 
 	return {
-		list: (path) => noted(path, readdir(path)),
+		list: (path) => noted(path, timeLimited(path, () => readdir(path))),
 		// latin1 never throws, so a decode cannot hide a board.
-		read: (path) => noted(path, readFile(path, 'latin1')),
+		read: (path) => noted(path, timeLimited(path, () => readFile(path, 'latin1'))),
 		removableVolumes,
 	};
 }

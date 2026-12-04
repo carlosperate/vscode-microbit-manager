@@ -60,6 +60,16 @@
       ],
       "memory-inspector.columns.variables": true
     },
+    "configuration": {
+      "title": "BBC micro:bit Manager",
+      "properties": {
+        "bbcmicrobit-manager.debug.openMemoryInspector": {
+          "type": "boolean",
+          "default": false,
+          "description": "Open the Memory Inspector beside the code when a micro:bit debug session first stops, showing the stack with its local variables. Needs the Memory Inspector extension."
+        }
+      }
+    },
     "breakpoints": [
       {
         "language": "c"
@@ -239,6 +249,16 @@
         "command": "bbcmicrobit-manager.showPanel",
         "title": "Show micro:bit Manager Panel",
         "category": "BBC micro:bit Manager"
+      },
+      {
+        "command": "bbcmicrobit-manager.openMemoryInspectorWhenDebugging",
+        "title": "Open Memory Inspector when debugging",
+        "category": "BBC micro:bit Manager"
+      },
+      {
+        "command": "bbcmicrobit-manager.dontOpenMemoryInspectorWhenDebugging",
+        "title": "Don't open Memory Inspector when debugging",
+        "category": "BBC micro:bit Manager"
       }
     ],
     "menus": {
@@ -289,6 +309,14 @@
         {
           "command": "bbcmicrobit-manager.disconnect",
           "when": "bbcmicrobit-manager.canPair"
+        },
+        {
+          "command": "bbcmicrobit-manager.openMemoryInspectorWhenDebugging",
+          "when": "!config.bbcmicrobit-manager.debug.openMemoryInspector"
+        },
+        {
+          "command": "bbcmicrobit-manager.dontOpenMemoryInspectorWhenDebugging",
+          "when": "config.bbcmicrobit-manager.debug.openMemoryInspector"
         }
       ]
     }
@@ -326,7 +354,7 @@
   "dependencies": {
     "@microbit/microbit-connection": "1.0.0",
     "@microbit/microbit-universal-hex": "0.2.2",
-    "arm-none-eabi-gdb-wasm": "17.2.0-alpha.2",
+    "arm-none-eabi-gdb-wasm": "17.2.0-alpha.3",
     "buffer": "6.0.3",
     "cdt-gdb-adapter": "2.0.0",
     "events": "3.3.0",

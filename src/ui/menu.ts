@@ -34,7 +34,7 @@ export type BoardState = 'unpairable' | 'disconnected' | 'connected' | 'held-by-
  * of ours: a language's Flash is what the user came for, ours the safety net.
  */
 export const menuOrder = (board: BoardState, theirs: readonly string[]): readonly string[] => {
-	const ours = [...WORK, COMMANDS.showPanel];
+	const ours = [...WORK, COMMANDS.dontOpenMemoryWhenDebugging, COMMANDS.openMemoryWhenDebugging, COMMANDS.showPanel];
 	if (board === 'connected') return [...theirs, ...ours, COMMANDS.disconnect];
 	if (board === 'held-by-terminal') return [COMMANDS.connect, ...theirs, ...ours, COMMANDS.disconnect];
 	return [COMMANDS.connect, ...theirs, ...ours];
@@ -51,13 +51,17 @@ export function menuCommands(
 	palette: readonly PaletteEntry[],
 	board: BoardState,
 	groups: readonly MenuGroup[] = [],
-	panelHidden = false
+	{ panelHidden = false, opensMemory = false }: { panelHidden?: boolean; opensMemory?: boolean } = {}
 ): Contributed[] {
 	// Only a flat `false` is decidable here; any other clause is the workbench's to evaluate.
 	const hidden = palette.filter((entry) => entry.when === 'false').map((entry) => entry.command);
-	// Show Panel is how a hidden panel comes back, so this menu offers it while, and only while, it is hidden.
-	const offered = (command: string) =>
-		!hidden.includes(command) && !PANEL_ONLY.includes(command) && (command !== COMMANDS.showPanel || panelHidden);
+	// Show Panel brings a hidden panel back; each Memory Inspector toggle shows only where it changes the setting.
+	const onlyWhen: Record<string, boolean> = {
+		[COMMANDS.showPanel]: panelHidden,
+		[COMMANDS.openMemoryWhenDebugging]: !opensMemory,
+		[COMMANDS.dontOpenMemoryWhenDebugging]: opensMemory,
+	};
+	const offered = (command: string) => !hidden.includes(command) && !PANEL_ONLY.includes(command) && (onlyWhen[command] ?? true);
 	const ours = contributed.filter((entry) => offered(entry.command) && pairingAllows(entry.command, board));
 	// Named twice, offered once: ours keep our place and pairing rule, a shared one goes under the first group.
 	const taken = new Set(contributed.map((entry) => entry.command));

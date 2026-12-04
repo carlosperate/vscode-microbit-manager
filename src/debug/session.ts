@@ -22,6 +22,7 @@ import { log } from '../log';
 import { describeError } from '../ui/errors';
 import { isLive } from '../usb/policy';
 import { Core, sleep } from './core';
+import { StableFrames } from './frames';
 import { GDB_ARGS, GdbProcess, type GdbWorker } from './gdbProcess';
 import { BUSY, reserveBoard } from './lock';
 import { createPathMap, hasScheme, mapSources, withoutUnreadable, type PathMap, type SourceMap } from './paths';
@@ -94,6 +95,7 @@ const RESUMING = new Set(['continue', 'next', 'stepIn', 'stepOut', 'stepBack', '
 
 export class MicrobitDebugSession extends GDBTargetDebugSession {
 	readonly #launcher: Launcher;
+	#ending?: Promise<void>;
 	#paths: PathMap = createPathMap({}, asUri);
 	readonly #readable = new Map<string, Promise<boolean>>();
 
@@ -109,6 +111,8 @@ export class MicrobitDebugSession extends GDBTargetDebugSession {
 		};
 		super(factory);
 		this.#launcher = launcher;
+		// The adapter only calls create, get and reset, which is all StableFrames has.
+		this.frameHandles = new StableFrames() as unknown as MicrobitDebugSession['frameHandles'];
 	}
 
 	/** The user's launch becomes an attach: the GDB server is ours, in this process, not one to start. */
@@ -118,7 +122,9 @@ export class MicrobitDebugSession extends GDBTargetDebugSession {
 			await this.#launcher.open(args);
 		} catch (error) {
 			await this.#launcher.close();
-			this.sendErrorResponse(response, 1, error instanceof Error ? error.message : String(error));
+			// A launch the user stopped fails only because they did, so VS Code shows no dialog for it.
+			const format = error instanceof Error ? error.message : String(error);
+			this.sendErrorResponse(response, { id: 1, format, showUser: !this.#ending });
 			return;
 		}
 		const attach: TargetAttachRequestArguments = {
@@ -149,17 +155,24 @@ export class MicrobitDebugSession extends GDBTargetDebugSession {
 		this.sendResponse(response);
 	}
 
+	/** Once: VS Code sends `disconnect` after `terminate`, and `terminated` is said once. */
+	#end(): Promise<void> {
+		this.#ending ??= this.#stop();
+		return this.#ending;
+	}
+
 	/**
 	 * GDB, synchronous here, reads no command while the program runs, and the adapter pauses
 	 * only an asynchronous GDB before it detaches, so the core is halted first. A GDB that still
-	 * does not answer is ended with the session: the board is let go either way.
+	 * does not answer is ended with the session: the board is let go either way, before
+	 * `terminated`, or a Flash pressed at once is refused as the session's.
 	 */
-	async #end(): Promise<void> {
+	async #stop(): Promise<void> {
 		try {
 			if (this.isRunning && (await this.#launcher.pause())) {
 				for (const end = Date.now() + STOP_MS; this.isRunning && Date.now() < end; ) await sleep(20);
 			}
-			await Promise.race([this.doDisconnectRequest(true), sleep(STOP_MS)]);
+			await Promise.race([this.doDisconnectRequest(false), sleep(STOP_MS)]);
 		} catch (error) {
 			log(`Debug session: stopping: ${describeError(error)}`);
 		} finally {
@@ -206,6 +219,7 @@ class Launcher {
 	readonly #extensionUri: vscode.Uri;
 	readonly #onLost: () => void;
 	#release?: () => void;
+	#opening?: Promise<void>;
 	#board?: SessionBoard;
 	#server?: GdbServer;
 	#worker?: GdbWorker;
@@ -229,7 +243,8 @@ class Launcher {
 
 	/**
 	 * Reserved before the board is chosen or flashed, so no other flash or session gets in. A
-	 * session ended while this waits lets go of whatever it then gets, and carries on no further.
+	 * session ended while the board opens keeps it until the flash and the core's attach end, as
+	 * neither stops midway, then lets it go and carries on no further.
 	 */
 	async open(args: MicrobitLaunchArguments): Promise<void> {
 		if (!hasJspi()) throw new Error(this.#host.jspiHint);
@@ -242,12 +257,18 @@ class Launcher {
 			vscode.workspace.fs.readFile(vscode.Uri.joinPath(this.#extensionUri, 'dist', 'gdb.wasm')),
 		]);
 		this.#stillWanted();
-		const board = await this.#host.openBoard(hex);
-		if (this.#closing) await board?.close();
+		this.#opening = this.#attach(hex);
+		await this.#opening;
 		this.#stillWanted();
-		if (!board) throw new Error('The micro:bit could not be reached, so there is nothing to debug.');
-		this.#board = board;
-		const connection = board.connection;
+		this.#files = { elf, wasm };
+	}
+
+	/** The server is made here, so a session stopped during the attach still lets the core go. */
+	async #attach(hex: Uint8Array | undefined): Promise<void> {
+		this.#board = await this.#host.openBoard(hex);
+		this.#stillWanted();
+		const connection = this.#board?.connection;
+		if (!connection) throw new Error('The micro:bit could not be reached, so there is nothing to debug.');
 		const onStatus = ({ status }: ConnectionStatusChange) => {
 			if (isLive(status) || this.lost || this.#closing) return;
 			this.lost = true;
@@ -255,10 +276,8 @@ class Launcher {
 		};
 		connection.addEventListener('status', onStatus);
 		this.#unwatch = () => connection.removeEventListener('status', onStatus);
-		const core = await Core.attach(debugTargetOf(connection, () => this.lost));
-		this.#stillWanted();
+		const core = await Core.attach(debugTargetOf(connection, () => this.lost, log));
 		this.#server = new GdbServer(core, (bytes) => this.#worker?.post({ type: 'remote', bytes }, [bytes.buffer as ArrayBuffer]), log);
-		this.#files = { elf, wasm };
 	}
 
 	#stillWanted(): void {
@@ -303,6 +322,7 @@ class Launcher {
 	close(): Promise<void> {
 		// Started a tick later: killing GDB calls back here, which must find `#closing` already set.
 		this.#closing ??= Promise.resolve().then(async () => {
+			await this.#opening?.catch(() => undefined);
 			this.#unwatch?.();
 			// An exit the adapter hears, so it stops waiting on a GDB that has gone.
 			this.#process?.kill();

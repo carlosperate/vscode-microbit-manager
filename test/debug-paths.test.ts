@@ -47,12 +47,12 @@ describe('the path mapping', () => {
 });
 
 describe('frames whose file is not here', () => {
-	const frame = (path: string): { source?: { path: string }; presentationHint?: string } => ({ source: { path } });
+	const frame = (path: string): { source?: { path: string } } => ({ source: { path } });
 
-	it('lose their source, so VS Code shows disassembly rather than an error', async () => {
+	it('lose their source, so VS Code lists them rather than showing an error, and keeps them in sight', async () => {
 		const frames = [frame(`${CODAL_BUILT}codal-microbit-v2/model/MicroBit.cpp`), frame('/Users/me/project/main.cpp')];
 		await withoutUnreadable(frames, () => false, async (path) => path.startsWith('/Users/'));
-		expect(frames[0]).toEqual({ presentationHint: 'subtle' });
+		expect(frames[0]).toEqual({});
 		expect(frames[1].source?.path).toBe('/Users/me/project/main.cpp');
 	});
 
