@@ -1,6 +1,6 @@
 # Release Notes
 
-## v0.5.1 - Unreleased
+## v0.5.1 - 2026/12/04
 
 - Fix the Debug Console showing "warning: ... No such file or directory" at a
   breakpoint or pause.
