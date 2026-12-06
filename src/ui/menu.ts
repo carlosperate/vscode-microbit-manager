@@ -1,6 +1,6 @@
 import type { MenuGroup } from '../../api';
 
-import { COMMANDS, PRODUCT } from '../config';
+import { COMMANDS, PRODUCT, type FlashMethod } from '../config';
 
 /** One row of `contributes.commands`, which is where the menu's titles come from. */
 export interface Contributed {
@@ -34,7 +34,14 @@ export type BoardState = 'unpairable' | 'disconnected' | 'connected' | 'held-by-
  * of ours: a language's Flash is what the user came for, ours the safety net.
  */
 export const menuOrder = (board: BoardState, theirs: readonly string[]): readonly string[] => {
-	const ours = [...WORK, COMMANDS.dontOpenMemoryWhenDebugging, COMMANDS.openMemoryWhenDebugging, COMMANDS.showPanel];
+	const ours = [
+		...WORK,
+		COMMANDS.useDriveFlashing,
+		COMMANDS.useDirectUsbFlashing,
+		COMMANDS.dontOpenMemoryWhenDebugging,
+		COMMANDS.openMemoryWhenDebugging,
+		COMMANDS.showPanel,
+	];
 	if (board === 'connected') return [...theirs, ...ours, COMMANDS.disconnect];
 	if (board === 'held-by-terminal') return [COMMANDS.connect, ...theirs, ...ours, COMMANDS.disconnect];
 	return [COMMANDS.connect, ...theirs, ...ours];
@@ -51,15 +58,22 @@ export function menuCommands(
 	palette: readonly PaletteEntry[],
 	board: BoardState,
 	groups: readonly MenuGroup[] = [],
-	{ panelHidden = false, opensMemory = false }: { panelHidden?: boolean; opensMemory?: boolean } = {}
+	{
+		panelHidden = false,
+		opensMemory = false,
+		flashMethod,
+	}: { panelHidden?: boolean; opensMemory?: boolean; flashMethod?: FlashMethod } = {}
 ): Contributed[] {
 	// Only a flat `false` is decidable here; any other clause is the workbench's to evaluate.
 	const hidden = palette.filter((entry) => entry.when === 'false').map((entry) => entry.command);
-	// Show Panel brings a hidden panel back; each Memory Inspector toggle shows only where it changes the setting.
+	// Show Panel brings a hidden panel back; each toggle shows only where it changes its setting,
+	// and the flash method's only from a host that has one.
 	const onlyWhen: Record<string, boolean> = {
 		[COMMANDS.showPanel]: panelHidden,
 		[COMMANDS.openMemoryWhenDebugging]: !opensMemory,
 		[COMMANDS.dontOpenMemoryWhenDebugging]: opensMemory,
+		[COMMANDS.useDirectUsbFlashing]: flashMethod === 'microbitDrive',
+		[COMMANDS.useDriveFlashing]: flashMethod === 'directUsb',
 	};
 	const offered = (command: string) => !hidden.includes(command) && !PANEL_ONLY.includes(command) && (onlyWhen[command] ?? true);
 	const ours = contributed.filter((entry) => offered(entry.command) && pairingAllows(entry.command, board));

@@ -22,10 +22,15 @@ const SECTION: Record<BoardVersion, number> = {
 
 /**
  * The hex unchanged when it is not universal, which is most of them, and nothing
- * when it is universal but carries no image this board can run.
+ * when it is universal but carries no image this board can run, a cut-off one
+ * included: every caller refuses nothing with a message, where a throw reaches
+ * the user as the host's own error box.
  */
 export function imageFor(hex: string, version: BoardVersion): string | undefined {
 	if (!isUniversalHex(hex)) return hex;
-
-	return separateUniversalHex(hex).find((part) => part.boardId === SECTION[version])?.hex;
+	try {
+		return separateUniversalHex(hex).find((part) => part.boardId === SECTION[version])?.hex;
+	} catch {
+		return undefined;
+	}
 }

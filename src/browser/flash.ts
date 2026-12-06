@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 
 import { PRODUCT } from '../config';
 import { imageFor } from '../hex/universal';
+import { noProgramFor } from '../ui/errors';
 import { createProgress } from '../ui/progress';
 import {
 	boardSerialNumber,
@@ -50,9 +51,7 @@ export async function flashHex(hex: HexSource, options?: { expect?: BoardInfo })
 	// once the target is halted, and a hex with nothing for this board leaves it there.
 	const image = imageFor(text, expected.version);
 	if (!image) {
-		void vscode.window.showErrorMessage(
-			`${PRODUCT}: that hex file has no program for a micro:bit ${expected.version}.`
-		);
+		void vscode.window.showErrorMessage(`${PRODUCT}: ${noProgramFor(expected.version)}`);
 		return false;
 	}
 

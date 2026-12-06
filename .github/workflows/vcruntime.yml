@@ -1,0 +1,32 @@
+name: ARM64 vcruntime140.dll
+
+# node-usb's ARM64 Windows build needs Microsoft's C++ runtime, which the VSIX ships beside it.
+# Its app-local copy comes with Visual Studio, which only the Windows runners have.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  vcruntime:
+    name: Copy vcruntime140.dll from Visual Studio
+    runs-on: windows-11-arm
+    steps:
+      # The Microsoft.VC*.CRT folder is named after the toolset, which each Visual Studio moves.
+      - name: Find Visual Studio's ARM64 redistributable
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $version = (Get-Content "$vs\VC\Auxiliary\Build\Microsoft.VCRedistVersion.default.txt").Trim()
+          $dll = Get-Item "$vs\VC\Redist\MSVC\$version\arm64\Microsoft.VC*.CRT\vcruntime140.dll" | Select-Object -First 1
+          if (-not $dll) { throw "No ARM64 vcruntime140.dll under $vs, redistributable $version" }
+          Write-Output "$($dll.FullName), version $($dll.VersionInfo.FileVersion)"
+          New-Item -ItemType Directory vcruntime | Out-Null
+          Copy-Item $dll.FullName vcruntime
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vcruntime-arm64
+          path: vcruntime/vcruntime140.dll
+          if-no-files-found: error

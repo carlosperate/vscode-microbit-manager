@@ -1,17 +1,13 @@
 import * as vscode from 'vscode';
 
 import { OPEN_MEMORY_SETTING, PRODUCT } from '../config';
+import { updateWhereItTakesEffect } from './settings';
 
 export const opensMemory = (): boolean => vscode.workspace.getConfiguration().get<boolean>(OPEN_MEMORY_SETTING) === true;
 
-/**
- * The menu's way to the setting, saying what changed since nothing else shows it. For every
- * workspace, unless this one sets its own, which would otherwise win over the change.
- */
+/** The menu's way to the setting, saying what changed since nothing else shows it. */
 export const setOpenMemory = (open: boolean) => async (): Promise<void> => {
-	const settings = vscode.workspace.getConfiguration();
-	const own = settings.inspect(OPEN_MEMORY_SETTING)?.workspaceValue !== undefined;
-	await settings.update(OPEN_MEMORY_SETTING, open, own ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global);
+	await updateWhereItTakesEffect(OPEN_MEMORY_SETTING, open);
 	void vscode.window.showInformationMessage(
 		open
 			? `${PRODUCT}: the Memory Inspector will open beside the code when a debug session first stops.`

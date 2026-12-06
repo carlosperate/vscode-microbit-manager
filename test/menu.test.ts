@@ -1,7 +1,7 @@
 import type { MenuGroup } from '../api';
 import { describe, expect, it } from 'vitest';
 
-import { COMMANDS, PRODUCT } from '../src/config';
+import { COMMANDS, PRODUCT, type FlashMethod } from '../src/config';
 import {
 	menuCommands,
 	menuOrder,
@@ -123,6 +123,15 @@ describe('the status bar menu', () => {
 			menuCommands(contributed(...toggles, ...WORK), [], 'unpairable', [], { opensMemory: opens }).map((entry) => entry.command);
 		expect(shown(true)).toEqual([...WORK, COMMANDS.dontOpenMemoryWhenDebugging]);
 		expect(shown(false)).toEqual([...WORK, COMMANDS.openMemoryWhenDebugging]);
+	});
+
+	it('offers the one flash method command that changes the setting, and neither from a host without one', () => {
+		const pair = [COMMANDS.useDirectUsbFlashing, COMMANDS.useDriveFlashing];
+		const shown = (flashMethod?: FlashMethod) =>
+			menuCommands(contributed(...pair, ...WORK), [], 'unpairable', [], { flashMethod }).map((entry) => entry.command);
+		expect(shown('directUsb')).toEqual([...WORK, COMMANDS.useDriveFlashing]);
+		expect(shown('microbitDrive')).toEqual([...WORK, COMMANDS.useDirectUsbFlashing]);
+		expect(shown()).toEqual(WORK);
 	});
 
 	/**

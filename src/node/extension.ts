@@ -1,40 +1,55 @@
 /**
- * The desktop entry point, and the one the web does not use. There is no WebUSB
- * here and no way to reach one: the workbench command that bridges the device
- * chooser is registered only by the web workbench, so a board is reached through
- * the drive it mounts instead.
+ * The desktop entry point, and the one the web does not use. There is no device
+ * chooser here: the workbench command that bridges it is registered only by the
+ * web workbench, so a board is picked by the drive it mounts, then reached over
+ * node-usb or through that drive.
  */
-import type { MicrobitManagerApi } from '../../api';
+import type { BoardInfo, HexSource, MicrobitManagerApi } from '../../api';
+import type { BoardVersion } from '@microbit/microbit-connection';
 import type { MicrobitUSBConnection } from '@microbit/microbit-connection/usb';
 import * as vscode from 'vscode';
 
 import { activateHost } from '../activate';
 import { pairingIsNotNeeded } from '../commands/board';
+import { flashMethod } from '../commands/flashMethodSetting';
 import { COMMANDS, PRODUCT } from '../config';
 import { requireV2 } from '../debug/session';
 import { imageFor } from '../hex/universal';
 import { log } from '../log';
-import { openWithProgram } from './debugBoard';
-import { board, chooseBoard, connect, flashHex } from './flash';
+import { noProgramFor } from '../ui/errors';
+import { flashDirectlyOrByDrive, openWithProgram } from './debugBoard';
+import { board, boardToFlash, chooseBoard, connect, copyToDrive } from './flash';
 import { startGdbWorker } from './gdbHost';
 import { openTerminal } from './terminal';
-import { closeDebugConnection, flashDebugConnection, openDebugConnection } from './usb';
+import { closeUsbConnection, flashUsbConnection, openUsbConnection } from './usb';
 import { createProgress } from '../ui/progress';
 import { createIdleStatusBar } from '../ui/statusbar';
 
-/** A session's program: the file as given, for the drive, and the V2's part of it, for USB. */
-interface Program {
-	hex: Uint8Array;
-	image: string;
-}
-
-/** Over the connection the session then debugs through. */
-async function flashUsb(connection: MicrobitUSBConnection, program: Program): Promise<void> {
+async function flashUsb(connection: MicrobitUSBConnection, image: string, version: BoardVersion): Promise<void> {
 	// No title: each step is already a whole sentence that names the product.
 	await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, cancellable: false }, (progress) => {
-		const step = createProgress('V2');
-		return flashDebugConnection(connection, program.image, (stage, percentage) => progress.report(step(stage, percentage)));
+		const step = createProgress(version);
+		return flashUsbConnection(connection, image, (stage, percentage) => progress.report(step(stage, percentage)));
 	});
+}
+
+async function flashBoard(hex: HexSource, options?: { expect?: BoardInfo }): Promise<boolean> {
+	const target = await boardToFlash(options?.expect);
+	if (!target) return false;
+	const text = typeof hex === 'string' ? hex : new TextDecoder().decode(hex);
+	return flashDirectlyOrByDrive(
+		{
+			open: openUsbConnection,
+			close: closeUsbConnection,
+			flashUsb,
+			flashDrive: () => copyToDrive(hex, target),
+			refuse: (version) => void vscode.window.showErrorMessage(`${PRODUCT}: ${noProgramFor(version)}`),
+			log,
+		},
+		target,
+		(version) => imageFor(text, version),
+		flashMethod()
+	);
 }
 
 export function activate(context: vscode.ExtensionContext): MicrobitManagerApi {
@@ -46,7 +61,7 @@ export function activate(context: vscode.ExtensionContext): MicrobitManagerApi {
 			[COMMANDS.connect]: pairingIsNotNeeded,
 			[COMMANDS.disconnect]: pairingIsNotNeeded,
 		},
-		access: { connect, board, flashHex },
+		access: { connect, board, flashHex: flashBoard },
 		debug: {
 			jspiHint: 'Debugging a micro:bit needs VS Code 1.103 or later.',
 			async openBoard(hex) {
@@ -60,23 +75,25 @@ export function activate(context: vscode.ExtensionContext): MicrobitManagerApi {
 				// Chosen before anything is opened: a universal hex written whole crashes the board.
 				const image = hex && imageFor(new TextDecoder().decode(hex), 'V2');
 				if (hex && !image) {
-					void vscode.window.showErrorMessage(`${PRODUCT}: that hex file has no program for a micro:bit V2.`);
+					void vscode.window.showErrorMessage(`${PRODUCT}: ${noProgramFor('V2')}`);
 					return undefined;
 				}
 				const connection = await openWithProgram(
 					{
-						open: (afterDrive) => openDebugConnection(id, afterDrive),
-						close: closeDebugConnection,
-						flashUsb,
-						flashDrive: (program) => flashHex(program.hex, { expect: { version: 'V2', serialNumber: board.path } }),
+						open: (afterDrive) => openUsbConnection(id, afterDrive),
+						close: closeUsbConnection,
+						flashUsb: (connection, program) => flashUsb(connection, program.image, 'V2'),
+						// Through the drive only: the session's own USB connection has just failed.
+						flashDrive: (program) => copyToDrive(program.hex, board),
 						log,
 					},
 					hex && image ? { hex, image } : undefined
 				);
-				return connection && { connection, close: () => closeDebugConnection(connection) };
+				return connection && { connection, close: () => closeUsbConnection(connection) };
 			},
 			startWorker: () => startGdbWorker(vscode.Uri.joinPath(context.extensionUri, 'dist', 'gdb-worker-node.js').fsPath),
 		},
+		flashMethod,
 		// No `boardState`, so the menu offers neither Connect nor Disconnect.
 		start: (context) => context.subscriptions.push(createIdleStatusBar()),
 	});

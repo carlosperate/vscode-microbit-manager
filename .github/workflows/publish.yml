@@ -14,8 +14,12 @@ permissions:
   contents: write
 
 jobs:
+  vcruntime:
+    uses: ./.github/workflows/vcruntime.yml
+
   publish:
     name: Publish Extension
+    needs: vcruntime
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -58,8 +62,13 @@ jobs:
       - name: Integration tests, desktop VS Code
         run: xvfb-run -a npm run test:integration:desktop
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: vcruntime-arm64
+          path: ${{ runner.temp }}/vcruntime
+
       - name: Add node-usb for every desktop platform
-        run: node config/usb-platforms.mjs
+        run: node config/usb-platforms.mjs "$RUNNER_TEMP/vcruntime/vcruntime140.dll"
 
       # Name and version from package.json, on release the check above matches the version to the tag.
       # vscode.dev refuses github.com/raw images (a 302 with no CORP header), raw.githubusercontent.com serves them.

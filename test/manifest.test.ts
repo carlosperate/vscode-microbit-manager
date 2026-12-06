@@ -14,6 +14,7 @@ import manifest from '../package.json';
 import {
 	BOARD_VIEW_ID,
 	CAN_COMBINE_CONTEXT,
+	CAN_FLASH_THROUGH_DRIVE_CONTEXT,
 	CAN_PAIR_CONTEXT,
 	COMBINED_STATE,
 	COMMANDS,
@@ -105,6 +106,7 @@ describe('the panel', () => {
 				.filter((key) => key.startsWith('bbcmicrobit-manager.'))
 		);
 		const set = [
+			CAN_FLASH_THROUGH_DRIVE_CONTEXT,
 			CAN_PAIR_CONTEXT,
 			CAN_COMBINE_CONTEXT,
 			COMBINED_STATE,
@@ -132,6 +134,16 @@ describe('the panel', () => {
 				expect(contents.split(link(extension)).length - 1, `${extension} with ${[...keys].join(', ') || 'nothing'} offered`).toBe(expected);
 			}
 			expect(shown.length, 'one block, so the sentence shows once').toBe(missing.length ? 1 : 0);
+		}
+	});
+});
+
+describe('the flash method commands', () => {
+	/** The web flashes over WebUSB only, so offering either there would change nothing. */
+	it('are offered in the palette only where the host has a flash method', () => {
+		const palette: { command: string; when?: string }[] = manifest.contributes.menus.commandPalette;
+		for (const command of [COMMANDS.useDirectUsbFlashing, COMMANDS.useDriveFlashing]) {
+			expect(palette.find((entry) => entry.command === command)?.when).toContain(CAN_FLASH_THROUGH_DRIVE_CONTEXT);
 		}
 	});
 });

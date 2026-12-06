@@ -71,13 +71,16 @@ Limits:
 
 VS Code 1.103+, and in a browser it needs WebAssembly JSPI: Chrome/Edge 137+.
 
-In a browser, putting a hex on a board needs WebUSB, so Chrome or Edge. The
-serial terminal also works in Firefox, over Web Serial.
+In a browser, using WebUSB to flash and debug requires Chrome or Edge.
 
-On the desktop the board is programmed via the `MICROBIT` USB drive it mounts.
+On the desktop, the micro:bit programme is transferred via direct USB access,
+supporting faster transfers via partial flashing.
+The setting `bbcmicrobit-manager.flash.desktopMethod` can be used to switch
+the default flashing method.
 
 On Linux, reaching the board over USB, in Chrome or in VS Code desktop might
-need a udev rule, e.g. `/etc/udev/rules.d/50-microbit.rules` with this line:
+need a udev rule, without it VS Code desktop flashes through the MICROBIT drive
+and cannot debug. E.g. `/etc/udev/rules.d/50-microbit.rules` with this line:
 
 ```
 SUBSYSTEM=="usb", ATTR{idVendor}=="0d28", ATTR{idProduct}=="0204", MODE="0666"

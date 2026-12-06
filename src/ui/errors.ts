@@ -1,4 +1,4 @@
-import { DeviceError, FlashDataError, type DeviceErrorCode } from '@microbit/microbit-connection';
+import { DeviceError, FlashDataError, type BoardVersion, type DeviceErrorCode } from '@microbit/microbit-connection';
 
 import { PRODUCT } from '../config';
 
@@ -39,6 +39,9 @@ export const WRONG_BOARD =
 /** Caught before `flash()` runs, so nothing was written and nothing was halted. */
 export const BOARD_CHANGED =
 	'the micro:bit changed while this was being prepared, so nothing was sent. Connect again and flash once more.';
+
+/** Refused before anything opens: the other board's image, or a universal hex whole, crashes it. */
+export const noProgramFor = (version: BoardVersion) => `that hex file has no program for a micro:bit ${version}.`;
 
 /** Pairing succeeded on something this extension cannot then talk to. */
 export const NOT_A_MICROBIT =

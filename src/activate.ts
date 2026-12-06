@@ -9,8 +9,10 @@ import { createApi } from './api';
 import { flashHexFile } from './commands/flashFile';
 import { showMenu } from './commands/showMenu';
 import { createLayoutCommands } from './commands/layout';
+import { setFlashMethod } from './commands/flashMethodSetting';
 import { setOpenMemory } from './commands/openMemorySetting';
-import { COMMANDS, PRODUCT, type CommandId } from './config';
+import { CAN_FLASH_THROUGH_DRIVE_CONTEXT, COMMANDS, PRODUCT, type CommandId, type FlashMethod } from './config';
+import { setContext } from './context';
 import { BUSY, reserveBoard } from './debug/lock';
 import { registerDebugger } from './debug/register';
 import type { DebugHost } from './debug/session';
@@ -41,6 +43,8 @@ export interface Host {
 	start?(context: vscode.ExtensionContext): void;
 	/** Absent where nothing can be paired, which drops both menu entries. */
 	boardState?(): BoardState;
+	/** Absent where Flash has one way only, which drops both flash method entries, menu and palette. */
+	flashMethod?(): FlashMethod;
 	/** How this host reaches a board, which is what the exported API is built from. */
 	access: BoardAccess;
 	/** How this host opens a board for a debug session and starts GDB's worker. */
@@ -56,6 +60,7 @@ export function activateHost(context: vscode.ExtensionContext, host: Host): Micr
 	// The status bar item belongs to whichever host built it: on web it tracks a
 	// live connection, so it is created with one rather than beside it.
 	host.start?.(context);
+	setContext(CAN_FLASH_THROUGH_DRIVE_CONTEXT, host.flashMethod !== undefined);
 	registerDebugger(context, host.debug);
 
 	// One object for the command and for the API, so a language extension and a
@@ -68,7 +73,7 @@ export function activateHost(context: vscode.ExtensionContext, host: Host): Micr
 		...host.commands,
 		// Read on every opening, so a group registered after activation is there.
 		[COMMANDS.showMenu]: (forMenu) =>
-			showMenu(forMenu, host.boardState?.() ?? 'unpairable', groups.list(), layout.panelHidden()),
+			showMenu(forMenu, host.boardState?.() ?? 'unpairable', groups.list(), layout.panelHidden(), host.flashMethod?.()),
 		// Shared, because the only host-specific part of it is the write at the end.
 		[COMMANDS.flashHexFile]: flashHexFile(access.flashHex),
 		[COMMANDS.combineSidebars]: layout.combine,
@@ -77,6 +82,8 @@ export function activateHost(context: vscode.ExtensionContext, host: Host): Micr
 		[COMMANDS.showPanel]: layout.showPanel,
 		[COMMANDS.openMemoryWhenDebugging]: setOpenMemory(true),
 		[COMMANDS.dontOpenMemoryWhenDebugging]: setOpenMemory(false),
+		[COMMANDS.useDirectUsbFlashing]: setFlashMethod('directUsb'),
+		[COMMANDS.useDriveFlashing]: setFlashMethod('microbitDrive'),
 	};
 
 	// Manifest titles keep stub notifications in sync with the command palette.

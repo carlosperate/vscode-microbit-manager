@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { BUNDLED, GDB_FILES, getBuildOptions } from './esbuild.config.mjs';
-import { nativeLibrary, PLATFORMS } from './usb-platforms.mjs';
+import { nativeLibrary, PLATFORMS, RUNTIME } from './usb-platforms.mjs';
 
 /** The file names in a zip, from its central directory. A VSIX is far too small for zip64. */
 function entries(zip) {
@@ -38,6 +38,7 @@ const files = [
 	'node_modules/usb/package.json',
 	'node_modules/usb/dist/index.js',
 	...PLATFORMS.map(nativeLibrary),
+	RUNTIME,
 ];
 // A notice keeps whatever name its library gave it, so any file in its folder counts.
 const notices = BUNDLED.map((name) => `dist/licenses/${name}/`);
@@ -52,5 +53,5 @@ if (missing.length) {
 }
 console.log(
 	`${file}: all ${files.length} required files, ${notices.length} libraries' notices, ` +
-		`and the USB library for ${PLATFORMS.join(', ')}`
+		`and the USB library for ${PLATFORMS.join(', ')}, with ARM64 Windows' C++ runtime`
 );

@@ -8,6 +8,7 @@ import {
 	CAN_PAIR_CONTEXT,
 	COMMANDS,
 	CONTAINER_ID,
+	FLASH_METHOD_SETTING,
 	OPEN_MEMORY_SETTING,
 	PRODUCT,
 	SERIAL_MONITOR_EXTENSION,
@@ -98,7 +99,14 @@ async function checks(): Promise<void> {
 	checkAHexFileOffersTheFlash(extension);
 	await checkTheConfigurationNamesTheSvd(extension, record);
 	await checkADebugSessionOnAFakeCore(extension, record);
-	await checkTheMemorySettingCommandsChangeWhatTakesEffect();
+	await checkSettingCommandsChangeWhatTakesEffect('Memory Inspector', OPEN_MEMORY_SETTING, [
+		[COMMANDS.openMemoryWhenDebugging, true],
+		[COMMANDS.dontOpenMemoryWhenDebugging, false],
+	]);
+	await checkSettingCommandsChangeWhatTakesEffect('flash method', FLASH_METHOD_SETTING, [
+		[COMMANDS.useDriveFlashing, 'microbitDrive'],
+		[COMMANDS.useDirectUsbFlashing, 'directUsb'],
+	]);
 
 	if (!isApi(api)) return;
 	await checkTheFakeLanguageRegistered();
@@ -106,26 +114,34 @@ async function checks(): Promise<void> {
 	await checkTheLayoutCommandsRun();
 }
 
-/** A workspace's own value wins over the global one, so the menu's commands change that one. */
-async function checkTheMemorySettingCommandsChangeWhatTakesEffect(): Promise<void> {
+/**
+ * A workspace's own value wins over the global one, so the menu's commands change that one.
+ * It starts at the last command's value, so each command changes it.
+ */
+async function checkSettingCommandsChangeWhatTakesEffect(
+	what: string,
+	setting: string,
+	commands: readonly (readonly [command: string, value: unknown])[]
+): Promise<void> {
 	const folder = vscode.workspace.workspaceFolders?.[0];
 	const file = folder && vscode.Uri.joinPath(folder.uri, '.vscode', 'settings.json');
 	const had = file && (await exists(file));
 	const settings = () => vscode.workspace.getConfiguration();
 	try {
-		await settings().update(OPEN_MEMORY_SETTING, false, vscode.ConfigurationTarget.Workspace);
-		await vscode.commands.executeCommand(COMMANDS.openMemoryWhenDebugging);
-		const on = settings().get(OPEN_MEMORY_SETTING);
-		await vscode.commands.executeCommand(COMMANDS.dontOpenMemoryWhenDebugging);
-		const off = settings().get(OPEN_MEMORY_SETTING);
-		const global = settings().inspect(OPEN_MEMORY_SETTING)?.globalValue;
+		await settings().update(setting, commands[commands.length - 1][1], vscode.ConfigurationTarget.Workspace);
+		const seen: unknown[] = [];
+		for (const [command] of commands) {
+			await vscode.commands.executeCommand(command);
+			seen.push(settings().get(setting));
+		}
+		const global = settings().inspect(setting)?.globalValue;
 		record(
-			"the Memory Inspector commands change the setting where it takes effect, a workspace's own value included",
-			on === true && off === false && global === undefined,
-			`after turning on ${String(on)}, after turning off ${String(off)}; global value ${String(global)}`
+			`the ${what} commands change the setting where it takes effect, a workspace's own value included`,
+			commands.every(([, value], at) => seen[at] === value) && global === undefined,
+			`after each command ${seen.map(String).join(', ')}; global value ${String(global)}`
 		);
 	} finally {
-		await settings().update(OPEN_MEMORY_SETTING, undefined, vscode.ConfigurationTarget.Workspace);
+		await settings().update(setting, undefined, vscode.ConfigurationTarget.Workspace);
 		if (file && !had) await Promise.resolve(vscode.workspace.fs.delete(file)).catch(() => undefined);
 	}
 }

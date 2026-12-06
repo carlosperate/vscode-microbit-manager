@@ -17,10 +17,21 @@ export const COMMANDS = {
 	/** Each sets `OPEN_MEMORY_SETTING`, so only the one that would change it is offered. */
 	openMemoryWhenDebugging: 'bbcmicrobit-manager.openMemoryInspectorWhenDebugging',
 	dontOpenMemoryWhenDebugging: 'bbcmicrobit-manager.dontOpenMemoryInspectorWhenDebugging',
+	/** Each sets `FLASH_METHOD_SETTING`, offered only where it changes it and a drive can be flashed. */
+	useDirectUsbFlashing: 'bbcmicrobit-manager.useDirectUsbFlashing',
+	useDriveFlashing: 'bbcmicrobit-manager.useMicrobitDriveFlashing',
 } as const;
 
 /** Whether the Memory Inspector opens beside the code at a debug session's first stop. */
 export const OPEN_MEMORY_SETTING = 'bbcmicrobit-manager.debug.openMemoryInspector';
+
+/** How the desktop's Flash reaches the board; the web flashes over WebUSB and never reads it. */
+export const FLASH_METHOD_SETTING = 'bbcmicrobit-manager.flash.desktopMethod';
+
+export type FlashMethod = 'directUsb' | 'microbitDrive';
+
+/** True where the host has a flash method to choose, which the flash method commands' `when` reads. */
+export const CAN_FLASH_THROUGH_DRIVE_CONTEXT = 'bbcmicrobit-manager.canFlashThroughDrive';
 
 export type CommandId = (typeof COMMANDS)[keyof typeof COMMANDS];
 

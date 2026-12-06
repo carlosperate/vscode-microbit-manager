@@ -71,11 +71,11 @@ it('pins what the node bundle asks the host for', () => {
 });
 
 /**
- * node-usb is native, so it is loaded when a debug session starts: at load it
- * would take activation down on any platform without its binary.
+ * node-usb is native, so it is loaded when a Flash or a debug session opens a
+ * board: at load it would take activation down on any platform without its binary.
  */
-it('loads node-usb only when a debug session needs it', () => {
-	expect(node).toMatch(/^\s+const \{ WebUSB \} = require\("usb"\);$/m);
+it('loads node-usb only when a board is opened over USB', () => {
+	expect(node).toMatch(/^\s+return require\("usb"\)\.WebUSB;$/m);
 	expect(node).not.toMatch(/^var \w+ = require\("usb"\)/m);
 });
 

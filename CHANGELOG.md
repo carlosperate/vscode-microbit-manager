@@ -1,5 +1,18 @@
 # Release Notes
 
+## v0.5.2 - Unreleased
+
+- Flash on the desktop writes the program over node-usb, partial flashing
+  included. Flashes via MICROBIT drive as fallback.
+- The `bbcmicrobit-manager.flash.desktopMethod` setting, select the desktop
+  default Flash method.
+- Fix a debug session on Linux failing to open the micro:bit over USB with
+  "device is busy".
+- Fix a debug session on Windows on ARM failing to open the micro:bit when the
+  Visual C++ Redistributable is not installed, the extension now ships it.
+- Fix flashing or debugging a damaged universal hex failing with VS Code's own
+  error box: it now says the file has no program for the micro:bit.
+
 ## v0.5.1 - 2026/12/04
 
 - Fix the Debug Console showing "warning: ... No such file or directory" at a

@@ -67,6 +67,23 @@
           "type": "boolean",
           "default": false,
           "description": "Open the Memory Inspector beside the code when a micro:bit debug session first stops, showing the stack with its local variables. Needs the Memory Inspector extension."
+        },
+        "bbcmicrobit-manager.flash.desktopMethod": {
+          "type": "string",
+          "enum": [
+            "directUsb",
+            "microbitDrive"
+          ],
+          "enumItemLabels": [
+            "Direct USB flashing",
+            "MICROBIT USB drive"
+          ],
+          "enumDescriptions": [
+            "Write the program straight to the micro:bit over USB, only the parts that changed. Copies to the MICROBIT USB drive when that cannot work.",
+            "Copy the hex file to the MICROBIT USB drive the micro:bit mounts, which rewrites all of the program every time."
+          ],
+          "default": "directUsb",
+          "description": "Desktop only: how Flash puts a hex file on the micro:bit. In a browser it always flashes over WebUSB, and a debug session always flashes over USB."
         }
       }
     },
@@ -259,6 +276,16 @@
         "command": "bbcmicrobit-manager.dontOpenMemoryInspectorWhenDebugging",
         "title": "Don't open Memory Inspector when debugging",
         "category": "BBC micro:bit Manager"
+      },
+      {
+        "command": "bbcmicrobit-manager.useDirectUsbFlashing",
+        "title": "Use direct USB flashing",
+        "category": "BBC micro:bit Manager"
+      },
+      {
+        "command": "bbcmicrobit-manager.useMicrobitDriveFlashing",
+        "title": "Use the MICROBIT USB drive for flashing",
+        "category": "BBC micro:bit Manager"
       }
     ],
     "menus": {
@@ -317,6 +344,14 @@
         {
           "command": "bbcmicrobit-manager.dontOpenMemoryInspectorWhenDebugging",
           "when": "config.bbcmicrobit-manager.debug.openMemoryInspector"
+        },
+        {
+          "command": "bbcmicrobit-manager.useDirectUsbFlashing",
+          "when": "bbcmicrobit-manager.canFlashThroughDrive && config.bbcmicrobit-manager.flash.desktopMethod == microbitDrive"
+        },
+        {
+          "command": "bbcmicrobit-manager.useMicrobitDriveFlashing",
+          "when": "bbcmicrobit-manager.canFlashThroughDrive && config.bbcmicrobit-manager.flash.desktopMethod != microbitDrive"
         }
       ]
     }

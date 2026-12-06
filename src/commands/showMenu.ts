@@ -1,7 +1,7 @@
 import type { MenuGroup } from '../../api';
 import * as vscode from 'vscode';
 
-import { PRODUCT } from '../config';
+import { PRODUCT, type FlashMethod } from '../config';
 import { menuCommands, menuSections, type BoardState, type Contributed, type PaletteEntry } from '../ui/menu';
 import { opensMemory } from './openMemorySetting';
 
@@ -16,11 +16,12 @@ export async function showMenu(
 	context: vscode.ExtensionContext,
 	board: BoardState,
 	groups: readonly MenuGroup[],
-	panelHidden: boolean
+	panelHidden: boolean,
+	flashMethod?: FlashMethod
 ): Promise<void> {
 	const contributed: Contributed[] = context.extension.packageJSON?.contributes?.commands ?? [];
 	const palette: PaletteEntry[] = context.extension.packageJSON?.contributes?.menus?.commandPalette ?? [];
-	const entries = menuCommands(contributed, palette, board, groups, { panelHidden, opensMemory: opensMemory() });
+	const entries = menuCommands(contributed, palette, board, groups, { panelHidden, opensMemory: opensMemory(), flashMethod });
 
 	// Separators name who owns each part, so two languages' "Flash" and ours read apart.
 	const items: Item[] = [];

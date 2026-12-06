@@ -72,16 +72,12 @@ export async function chooseBoard(question: string): Promise<Board | undefined> 
 	return choose(found ?? [], question);
 }
 
-/**
- * Copying bytes needs no version, so this works against a board whose version
- * could not be read, which `connect()` cannot answer for.
- */
-export async function flashHex(hex: HexSource, options?: { expect?: BoardInfo }): Promise<boolean> {
+/** The board a Flash goes to, `expect` naming the one a hex was built for; told if none. */
+export async function boardToFlash(expect?: BoardInfo): Promise<Board | undefined> {
 	// Found again every flash, never remembered: a mount point outlives the board
 	// that made it, so the next board plugged in inherits the name.
-	const expect = options?.expect;
 	const found = expect?.serialNumber ? await only(expect.serialNumber) : await search();
-	if (!found) return false;
+	if (!found) return undefined;
 	const target = expect ? found.find((board) => matches(board, expect)) : await choose(found, WHICH_TO_FLASH);
 
 	if (!target) {
@@ -93,10 +89,23 @@ export async function flashHex(hex: HexSource, options?: { expect?: BoardInfo })
 			void vscode.window.showWarningMessage(NO_BOARD);
 		}
 		// Otherwise boards were found and the pick was dismissed, which needs no reply.
-		return false;
+		return undefined;
 	}
 	attached = target;
+	return target;
+}
 
+/** Read again first: a USB attempt can take half a minute, and a mount point outlives its board. */
+export async function copyToDrive(hex: HexSource, target: Board): Promise<boolean> {
+	const found = await only(target.path);
+	if (!found) return false;
+	if (!found[0] || found[0].uniqueId !== target.uniqueId) {
+		log(`The micro:bit at ${target.path} is not ${target.uniqueId ?? 'the one picked'} any more`);
+		void vscode.window.showWarningMessage(
+			`${PRODUCT}: the micro:bit is not there any more, so the hex was not copied to its drive. Plug it back in and flash again.`
+		);
+		return false;
+	}
 	// The progress covers the wait as well as the write: the board takes the hex
 	// off the drive afterwards, and that is half a minute with nothing on screen.
 	return vscode.window.withProgress(

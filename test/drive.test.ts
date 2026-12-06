@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { boardVersion, uniqueId } from '../src/drive/details';
 import { boardAt, DriveNotAnswering, findBoards, matches, type DriveIo, type Machine, type Volume } from '../src/drive/volume';
-import { createDriveIo, DRIVE_MS, machine, parseVolumes, timeLimited } from '../src/node/io';
+import { createDriveIo, DRIVE_MS, machine, parseVolumes } from '../src/node/io';
 
 const V1_ID = '9900023419055e6500000000000000000000000097969901';
 const V2_ID = '9903360247474e450038500a00000024000000009796990b';
@@ -162,8 +162,12 @@ const realIo = createDriveIo(() => undefined);
  * developer is not sitting on, and CI runs it on Windows, macOS and Linux.
  */
 describe('searching this machine', () => {
-	it('answers without throwing, whatever is plugged in', async () => {
-		const boards = await findBoards(realIo, machine());
+	it('answers, whatever is plugged in, a drive that stops answering included', async () => {
+		// macOS can stop serving a board's drive, and saying so is the answer Flash gives.
+		const boards = await findBoards(realIo, machine()).catch((error: unknown) => {
+			if (error instanceof DriveNotAnswering) return [];
+			throw error;
+		});
 
 		// A runner has no board, which is a pass: under test is that the real mount
 		// parents, or the real Windows query, can be asked at all.
@@ -379,8 +383,21 @@ describe('finding a mounted micro:bit', () => {
 	});
 });
 
+/**
+ * A fresh `io.ts` for each test, as its queue and its hung flag are module-wide: a real drive
+ * that stopped answering in the search above must not decide these. The error class comes
+ * fresh with it, or `toBeInstanceOf` compares two copies.
+ */
+async function freshIo() {
+	vi.resetModules();
+	const { timeLimited } = await import('../src/node/io');
+	const { DriveNotAnswering } = await import('../src/drive/volume');
+	return { timeLimited, DriveNotAnswering };
+}
+
 describe('a drive that stops answering', () => {
 	it('gives up on a read, and starts no other drive read until that one ends', async () => {
+		const { timeLimited, DriveNotAnswering } = await freshIo();
 		vi.useFakeTimers();
 		try {
 			let replug!: () => void;
@@ -406,6 +423,7 @@ describe('a drive that stops answering', () => {
 	});
 
 	it('reads one drive at a time, so two that stop answering hold one file thread, not two', async () => {
+		const { timeLimited, DriveNotAnswering } = await freshIo();
 		vi.useFakeTimers();
 		try {
 			let replug!: () => void;
@@ -427,6 +445,7 @@ describe('a drive that stops answering', () => {
 	});
 
 	it('passes a quick answer and a quick failure straight through', async () => {
+		const { timeLimited } = await freshIo();
 		await expect(timeLimited('/Volumes', () => Promise.resolve(['MICROBIT']))).resolves.toEqual(['MICROBIT']);
 		await expect(timeLimited('/Volumes/NOPE', () => Promise.reject(new Error('ENOENT')))).rejects.toThrow('ENOENT');
 	});

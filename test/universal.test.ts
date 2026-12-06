@@ -45,4 +45,9 @@ describe('picking the image a board can take', () => {
 		expect(imageFor(onlyV2, 'V1')).toBeUndefined();
 		expect(imageFor(onlyV2, 'V2')).toContain('2222');
 	});
+
+	it('answers with nothing for a universal hex cut off part way, rather than throwing', () => {
+		const cut = universal.slice(0, Math.floor(universal.length / 2));
+		expect(imageFor(cut, 'V2')).toBeUndefined();
+	});
 });

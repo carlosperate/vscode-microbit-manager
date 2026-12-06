@@ -16,10 +16,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Every desktop the VSIX ships node-usb for.
+        os: [ubuntu-latest, ubuntu-22.04-arm, windows-latest, windows-11-arm, macos-latest, macos-15-intel]
         include:
           # Linux has no display, so running desktop VS Code needs xvfb.
           - os: ubuntu-latest
+            xvfb: xvfb-run -a
+          - os: ubuntu-22.04-arm
             xvfb: xvfb-run -a
     steps:
       - uses: actions/checkout@v7
@@ -50,10 +53,32 @@ jobs:
       - name: Integration tests, desktop VS Code
         run: ${{ matrix.xvfb }} npm run test:integration:desktop
 
-      # Packaged as a release is, on every push, so a release is never the first to find a file missing.
+  vcruntime:
+    uses: ./.github/workflows/vcruntime.yml
+
+  # Packaged as a release is, on every push, so a release is never the first to find a file missing.
+  vsix:
+    name: Package & check the VSIX
+    needs: vcruntime
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: vcruntime-arm64
+          path: ${{ runner.temp }}/vcruntime
+
       - name: Package the VSIX and check it carries every host's files
-        if: matrix.os == 'ubuntu-latest'
         run: |
-          node config/usb-platforms.mjs
+          node config/usb-platforms.mjs "$RUNNER_TEMP/vcruntime/vcruntime140.dll"
           npx --yes @vscode/vsce package --out check.vsix
           node config/check-vsix.mjs check.vsix
