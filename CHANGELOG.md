@@ -1,6 +1,6 @@
 # Release Notes
 
-## v0.6.0 - Unreleased
+## v0.6.0 - 2026/12/08
 
 - Flash on the desktop writes the program over node-usb, partial flashing
   included. Flashes via MICROBIT drive as fallback.
