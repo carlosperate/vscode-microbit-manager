@@ -23,6 +23,7 @@
   Now the file is refused before anything is sent.
 - Fix desktop Flash and Debug on Windows saying no micro:bit was found when
   PowerShell, which lists the drives, is blocked or too slow.
+- Fix a debug launch failure with "Cannot read properties of undefined" error.
 
 ## v0.5.1 - 2026/12/04
 

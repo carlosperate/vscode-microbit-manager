@@ -172,7 +172,8 @@ export class MicrobitDebugSession extends GDBTargetDebugSession {
 			if (this.isRunning && (await this.#launcher.pause())) {
 				for (const end = Date.now() + STOP_MS; this.isRunning && Date.now() < end; ) await sleep(20);
 			}
-			await Promise.race([this.doDisconnectRequest(false), sleep(STOP_MS)]);
+			// Unset when the launch failed before GDB started, and the adapter's disconnect reads it.
+			if (this.gdb as typeof this.gdb | undefined) await Promise.race([this.doDisconnectRequest(false), sleep(STOP_MS)]);
 		} catch (error) {
 			log(`Debug session: stopping: ${describeError(error)}`);
 		} finally {
