@@ -31,3 +31,9 @@ export function boardVersion(details: string): BoardVersion | undefined {
 
 /** The whole unique id, which DAPLink also gives its USB device as the serial number. */
 export const uniqueId = (details: string): string | undefined => /^\s*Unique ID:\s*([0-9a-f]+)/im.exec(details)?.[1];
+
+/** How often the drive has cycled since power-up, a clean flash included; DAPLink before 0249 omits it. */
+export function remountCount(details: string): number | undefined {
+	const count = /^\s*Remount count:\s*(\d+)/im.exec(details)?.[1];
+	return count === undefined ? undefined : Number(count);
+}

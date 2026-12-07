@@ -5,8 +5,17 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import { boardVersion, uniqueId } from '../src/drive/details';
-import { boardAt, DriveNotAnswering, findBoards, matches, type DriveIo, type Machine, type Volume } from '../src/drive/volume';
+import { boardVersion, remountCount, uniqueId } from '../src/drive/details';
+import {
+	boardAt,
+	DriveNotAnswering,
+	DrivesNotListed,
+	findBoards,
+	matches,
+	type DriveIo,
+	type Machine,
+	type Volume,
+} from '../src/drive/volume';
 import { createDriveIo, DRIVE_MS, machine, parseVolumes } from '../src/node/io';
 
 const V1_ID = '9900023419055e6500000000000000000000000097969901';
@@ -94,6 +103,12 @@ describe('reading DETAILS.TXT', () => {
 		expect(uniqueId(V2_DETAILS)).toBe(V2_ID);
 		expect(uniqueId(V1_DETAILS)).toBe(V1_ID);
 		expect(uniqueId('HIC ID: 97969903')).toBeUndefined();
+	});
+
+	it('reads the remount count, which firmware before 0249 does not write', () => {
+		expect(remountCount(V2_DETAILS.replace('Remount count: 0', 'Remount count: 21').replace(/\n/g, '\r\n'))).toBe(21);
+		expect(remountCount(V2_DETAILS)).toBe(0);
+		expect(remountCount(V1_DETAILS)).toBeUndefined();
 	});
 });
 
@@ -352,13 +367,15 @@ describe('finding a mounted micro:bit', () => {
 		const io = fakeIo({}, {});
 		io.removableVolumes = () => Promise.reject(new Error('powershell.exe is blocked by policy'));
 
-		await expect(findBoards(io, windows)).rejects.toThrow(/blocked by policy/);
+		const failure = findBoards(io, windows);
+		await expect(failure).rejects.toBeInstanceOf(DrivesNotListed);
+		await expect(failure).rejects.toThrow(/blocked by policy/);
 	});
 
 	/**
-	 * Asked after a write fails, to tell a board that rebooted from one that is
-	 * still sitting there. It must not go near discovery: on Windows that means
-	 * waiting out the whole volume query a second time to word an error message.
+	 * Asked for a board already named, on the way into a flash and again before
+	 * the copy to its drive. It must not go near discovery: on Windows that means
+	 * waiting out the whole volume query.
 	 */
 	it('checks one known mount point without listing anything', async () => {
 		const io = fakeIo({}, { 'E:\\DETAILS.TXT': V2_DETAILS });

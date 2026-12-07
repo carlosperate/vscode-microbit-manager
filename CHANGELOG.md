@@ -1,6 +1,6 @@
 # Release Notes
 
-## v0.5.2 - Unreleased
+## v0.6.0 - Unreleased
 
 - Flash on the desktop writes the program over node-usb, partial flashing
   included. Flashes via MICROBIT drive as fallback.
@@ -12,6 +12,17 @@
   Visual C++ Redistributable is not installed, the extension now ships it.
 - Fix flashing or debugging a damaged universal hex failing with VS Code's own
   error box: it now says the file has no program for the micro:bit.
+- Desktop MICROBIT drive flash now writes the hex file in one synced pass,
+  then waits for the micro:bit to confirm it took the file, and asks the user
+  to replug a drive that stops answering.
+- Fix desktop MICROBIT drive flashing reporting done early, so a debug session
+  started immediately after didn't find the board.
+- Fix flashing on macOS through the MICROBIT drive several times in a row
+  reporting done while the micro:bit kept the old program.
+- Fix desktop Flash or Debug of a non-hex file, which made the next flash fail.
+  Now the file is refused before anything is sent.
+- Fix desktop Flash and Debug on Windows saying no micro:bit was found when
+  PowerShell, which lists the drives, is blocked or too slow.
 
 ## v0.5.1 - 2026/12/04
 

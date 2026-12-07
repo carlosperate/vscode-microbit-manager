@@ -1,7 +1,7 @@
 import { createUniversalHex, microbitBoardId } from '@microbit/microbit-universal-hex';
 import { describe, expect, it } from 'vitest';
 
-import { imageFor } from '../src/hex/universal';
+import { imageFor, isIntelHex } from '../src/hex/universal';
 
 /** A tiny but real Intel hex, so the separation is exercised rather than mocked. */
 const intelHex = (byte: number) => {
@@ -19,6 +19,21 @@ const universal = createUniversalHex([
 	{ hex: V1_HEX, boardId: microbitBoardId.V1 },
 	{ hex: V2_HEX, boardId: microbitBoardId.V2 },
 ]);
+
+describe('telling a hex file from any other', () => {
+	it('takes plain and universal Intel hex, CRLF and a last newline or not', () => {
+		expect(isIntelHex(V2_HEX)).toBe(true);
+		expect(isIntelHex(universal)).toBe(true);
+		expect(isIntelHex(V2_HEX.replace(/\n/g, '\r\n').trimEnd())).toBe(true);
+	});
+
+	it('refuses a text file, an empty one, and a record cut short', () => {
+		expect(isIntelHex('This is a text file, not a hex file.\n')).toBe(false);
+		expect(isIntelHex('')).toBe(false);
+		expect(isIntelHex(`${V2_HEX}:0000\n`)).toBe(false);
+		expect(isIntelHex(`${V2_HEX}main.py\n`)).toBe(false);
+	});
+});
 
 describe('picking the image a board can take', () => {
 	/**

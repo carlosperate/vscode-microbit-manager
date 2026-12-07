@@ -43,6 +43,8 @@ export const BOARD_CHANGED =
 /** Refused before anything opens: the other board's image, or a universal hex whole, crashes it. */
 export const noProgramFor = (version: BoardVersion) => `that hex file has no program for a micro:bit ${version}.`;
 
+export const NOT_A_HEX = 'that file is not a hex file, so nothing was sent to the micro:bit.';
+
 /** Pairing succeeded on something this extension cannot then talk to. */
 export const NOT_A_MICROBIT =
 	'that device is not a micro:bit this extension can use. Pick the one named "BBC micro:bit CMSIS-DAP" or ' +

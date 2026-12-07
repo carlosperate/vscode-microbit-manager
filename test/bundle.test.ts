@@ -48,9 +48,10 @@ it('leaves vscode external in the browser bundle and pulls in nothing else at ru
  * adding to the list should be a decision rather than a diff.
  *
  * `node:child_process` is the one to think twice about: it is here to ask Windows
- * for its volume names, and nothing else may reach for it. The debug adapter
- * brings `events`, `fs`, `net`, `os`, `path` and `url`; GDB's worker
- * `node:worker_threads`; and `usb` is node-usb, native, shipped beside the bundle.
+ * for its volume names and macOS to unmount a drive after a copy, and nothing
+ * else may reach for it. The debug adapter brings `events`, `fs`, `net`, `os`,
+ * `path` and `url`; GDB's worker `node:worker_threads`; and `usb` is node-usb,
+ * native, shipped beside the bundle.
  */
 it('pins what the node bundle asks the host for', () => {
 	expect(required(node)).toEqual([

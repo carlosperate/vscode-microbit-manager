@@ -42,6 +42,13 @@ export class DriveNotAnswering extends Error {
 	}
 }
 
+/** Windows would not say what is mounted, which is not the same as no board: PowerShell blocked or slow. */
+export class DrivesNotListed extends Error {
+	constructor(cause: unknown) {
+		super(`Windows did not list its removable drives: ${String(cause)}`);
+	}
+}
+
 /** Any other failed read is not a board; one that hangs is said, not passed off as none. */
 const unlessHung =
 	<T>(none: T) =>
@@ -51,7 +58,7 @@ const unlessHung =
 	};
 
 /** Every DAPLink build for a micro:bit writes one, so its absence is not a board. */
-const DETAILS = 'DETAILS.TXT';
+export const DETAILS = 'DETAILS.TXT';
 
 /** DAPLink names the volume after the board, and every system numbers a second one. */
 const VOLUME_NAME = /^MICROBIT[ _-]?\d*$/i;
@@ -81,9 +88,10 @@ export const matches = (board: Board, expect: { version: BoardVersion; serialNum
 	(board.version === undefined || board.version === expect.version);
 
 async function candidates(io: DriveIo, { platform, user }: Machine): Promise<string[]> {
-	// Not caught: a refusal to say what is mounted is not the same as no board.
 	if (platform === 'win32') {
-		const volumes = await io.removableVolumes();
+		const volumes = await io.removableVolumes().catch((error: unknown) => {
+			throw new DrivesNotListed(error);
+		});
 		return volumes.filter((volume) => VOLUME_NAME.test(volume.name)).map((volume) => volume.path);
 	}
 
@@ -108,9 +116,9 @@ const mountParents = (platform: string, user: string): string[] =>
  * board it can still copy a hex to.
  */
 async function identify(io: DriveIo, path: string, platform: string): Promise<Board | undefined> {
-	const details = await io.read(join(platform, path, DETAILS)).catch(unlessHung(undefined));
+	const details = await io.read(driveFile(platform, path, DETAILS)).catch(unlessHung(undefined));
 	if (details === undefined) return undefined;
 	return { path, version: boardVersion(details), uniqueId: uniqueId(details) };
 }
 
-const join = (platform: string, dir: string, name: string) => `${dir}${platform === 'win32' ? '\\' : '/'}${name}`;
+export const driveFile = (platform: string, dir: string, name: string) => `${dir}${platform === 'win32' ? '\\' : '/'}${name}`;

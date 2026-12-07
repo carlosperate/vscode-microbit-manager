@@ -14,9 +14,9 @@ import { pairingIsNotNeeded } from '../commands/board';
 import { flashMethod } from '../commands/flashMethodSetting';
 import { COMMANDS, PRODUCT } from '../config';
 import { requireV2 } from '../debug/session';
-import { imageFor } from '../hex/universal';
+import { imageFor, isIntelHex } from '../hex/universal';
 import { log } from '../log';
-import { noProgramFor } from '../ui/errors';
+import { NOT_A_HEX, noProgramFor } from '../ui/errors';
 import { flashDirectlyOrByDrive, openWithProgram } from './debugBoard';
 import { board, boardToFlash, chooseBoard, connect, copyToDrive } from './flash';
 import { startGdbWorker } from './gdbHost';
@@ -33,10 +33,18 @@ async function flashUsb(connection: MicrobitUSBConnection, image: string, versio
 	});
 }
 
+function refuseNotHex(text: string): boolean {
+	if (isIntelHex(text)) return false;
+	log('Not sent: the file is not Intel hex');
+	void vscode.window.showErrorMessage(`${PRODUCT}: ${NOT_A_HEX}`);
+	return true;
+}
+
 async function flashBoard(hex: HexSource, options?: { expect?: BoardInfo }): Promise<boolean> {
+	const text = typeof hex === 'string' ? hex : new TextDecoder().decode(hex);
+	if (refuseNotHex(text)) return false;
 	const target = await boardToFlash(options?.expect);
 	if (!target) return false;
-	const text = typeof hex === 'string' ? hex : new TextDecoder().decode(hex);
 	return flashDirectlyOrByDrive(
 		{
 			open: openUsbConnection,
@@ -65,6 +73,8 @@ export function activate(context: vscode.ExtensionContext): MicrobitManagerApi {
 		debug: {
 			jspiHint: 'Debugging a micro:bit needs VS Code 1.103 or later.',
 			async openBoard(hex) {
+				const text = hex && new TextDecoder().decode(hex);
+				if (text && refuseNotHex(text)) return undefined;
 				// Picked by its drive, as Flash picks it.
 				const board = await chooseBoard('Which micro:bit do you want to debug?');
 				if (!board) return undefined;
@@ -73,7 +83,7 @@ export function activate(context: vscode.ExtensionContext): MicrobitManagerApi {
 				const id = board.uniqueId;
 				if (!id) throw new Error(`Could not read the micro:bit's id from ${board.path}.`);
 				// Chosen before anything is opened: a universal hex written whole crashes the board.
-				const image = hex && imageFor(new TextDecoder().decode(hex), 'V2');
+				const image = text && imageFor(text, 'V2');
 				if (hex && !image) {
 					void vscode.window.showErrorMessage(`${PRODUCT}: ${noProgramFor('V2')}`);
 					return undefined;

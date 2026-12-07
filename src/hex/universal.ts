@@ -20,6 +20,14 @@ const SECTION: Record<BoardVersion, number> = {
 	V2: microbitBoardId.V2,
 };
 
+const RECORD = /^:(?:[0-9A-F]{2}){5,}$/i;
+
+/** DAPLink ignores any other file copied to its drive, which then spoils the next copy there. */
+export const isIntelHex = (text: string): boolean => {
+	const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
+	return lines.length > 0 && lines.every((line) => RECORD.test(line));
+};
+
 /**
  * The hex unchanged when it is not universal, which is most of them, and nothing
  * when it is universal but carries no image this board can run, a cut-off one
