@@ -1,45 +1,63 @@
 # BBC micro:bit Manager
 
-Talk to a BBC micro:bit from VS Code. Connect to a board, flash a `.hex` file to
-it, and open a serial terminal to see what it is printing.
+![Flashing a hex file and debugging a micro:bit in VS Code](assets/readme/screenshot.png)
 
-Works in the browser and on the desktop, with no server and no setup.
+Manage a BBC micro:bit from VS Code.
+
+Connect to a board, programme a `.hex` file to the device, open a
+serial terminal, or start a debug session.
+
+Works on VS Code desktop and VS Code Web (browser based), and it does not need
+any dependencies or additional software.
+
+Also designed so that other extensions can use it to manage a micro:bit as
+well, like the
+[BBC micro:bit C++](https://open-vsx.org/extension/carlosperate/bbcmicrobit-cpp)
+and [BBC micro:bit MicroPython](https://open-vsx.org/extension/carlosperate/bbcmicrobit-micropython)
+extensions.
 
 ## What it does
 
-- **Flash a hex file.** Right-click any `.hex` in the Explorer and send it to a
-  connected micro:bit. Useful on its own: somebody hands you a hex, you put it
-  on a board.
-- **Serial terminal.** Read what your program prints and type back to it.
-- **Debugging.** Stop a C or C++ program on a micro:bit V2 at a breakpoint, step
-  through it, and look at its variables and call stack, in VS Code's own Run and
-  Debug view.
+- ⚡️ **Flash a hex file:**
+  - Press the `Flash hex to micro:bit` button in the sidebar panel.
+  - Or right-click any `.hex` in the Explorer and choose `Flash hex to micro:bit`.
+  - Or open a `.hex` and press the micro:bit button in the editor's title bar.
+- ⇄ **Serial terminal:** Read what your program prints and send data back to it.
+- 🐞 **Debugging:** Stop a C/C++ program on a micro:bit V2 at a breakpoint, step
+  through the code, etc. Everything required is integrated in the extension,
+  you don't need to install any additional software like GDB, or OpenOCD.
 
 ## Programming a micro:bit
 
 This extension puts a program **on** a micro:bit board, but it does not create
-one. For that, install extensions like
-[BBC micro:bit MicroPython](https://open-vsx.org/extension/carlosperate/bbcmicrobit-micropython),
-for Python programs, and/or
-[BBC micro:bit C++](https://open-vsx.org/extension/carlosperate/bbcmicrobit-cpp),
-for C++ programmes.
+one.
 
-The commands for these three extensions all appear in the micro:bit menu
+To create a micro:bit hex file, your project should be configured for that,
+or extensions like [BBC micro:bit MicroPython](https://open-vsx.org/extension/carlosperate/bbcmicrobit-micropython),
+and the [BBC micro:bit C++](https://open-vsx.org/extension/carlosperate/bbcmicrobit-cpp),
+can be used to create micro:bit programmes.
+
+The commands for these 3 extensions all appear in the micro:bit menu
 triggered by clicking the `micro:bit` status bar item.
 
-Each extension has its own side panel.
-- **Combine micro:bit sidebars**, in this extension's panel, puts them all in one
-- **Separate micro:bit sidebars** splits them again
-- **Hide this side panel** removes this extension's icon
+- ⚡️🌐 On the web this extension uses WebUSB to talk to the micro:bit.
+- ⚡️🔱 On desktop it uses direct USB access by default.
+  - ⚡️💾 The standard method of flashing by copying the hex file to the `MICROBIT` drive
+is still available via `bbcmicrobit-manager.flash.desktopMethod` setting.
+- 🚀 Both WebUSB and direct USB provides faster transfers via partial flashing.
 
-To bring it back find the option in the `micro:bit` menu in the status bar.
+This manager extension, the MicroPython and C++ extensions have their own side
+panel, but can be combined using the Manager extension menu and/or settings.
 
 ## Debugging
 
 Debugging runs GDB in WASM within VS Code itself, so there is nothing to install.
 It needs a program's ELF file, built with debug information.
 
-Add a configuration to `.vscode/launch.json`, set a breakpoint and press F5:
+The [micro:bit C++](https://open-vsx.org/extension/carlosperate/bbcmicrobit-cpp)
+extension is already configured to provide everything with a single button.
+
+Alternatively, add a configuration to `.vscode/launch.json` and press F5:
 
 ```jsonc
 {
@@ -69,14 +87,9 @@ Limits:
 
 ## Requirements
 
-VS Code 1.103+, and in a browser it needs WebAssembly JSPI: Chrome/Edge 137+.
+VS Code 1.103+
 
-In a browser, using WebUSB to flash and debug requires Chrome or Edge.
-
-On the desktop, the micro:bit programme is transferred via direct USB access,
-supporting faster transfers via partial flashing.
-The setting `bbcmicrobit-manager.flash.desktopMethod` can be used to switch
-the default flashing method.
+For VSCode Web, the browser needs WebUSB and WebAssembly JSPI: Chrome/Edge 137+.
 
 On Linux, reaching the board over USB, in Chrome or in VS Code desktop might
 need a udev rule, without it VS Code desktop flashes through the MICROBIT drive
