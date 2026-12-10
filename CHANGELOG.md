@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.6.1 - Unreleased
+
+- Added a Flash button in the text editor when a `.hex` file is opened.
+- Flash hex to micro:bit flashes the `.hex` open in the editor, and asks for a
+  file only when no `.hex` is open.
+- When a flash is triggered from a `.hex` file with unsaved changes,
+  the extension flashes the unsaved changes as the editor shows them.
+
 ## v0.6.0 - 2026/12/08
 
 - Flash on the desktop writes the program over node-usb, partial flashing

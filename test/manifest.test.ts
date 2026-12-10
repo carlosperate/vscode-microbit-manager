@@ -4,6 +4,7 @@
  * links together, so a rename there is an extension that activates to nothing
  * and a swap is the node bundle loaded in a Web Worker.
  */
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -134,6 +135,31 @@ describe('the panel', () => {
 				expect(contents.split(link(extension)).length - 1, `${extension} with ${[...keys].join(', ') || 'nothing'} offered`).toBe(expected);
 			}
 			expect(shown.length, 'one block, so the sentence shows once').toBe(missing.length ? 1 : 0);
+		}
+	});
+});
+
+describe('Flash hex to micro:bit', () => {
+	const hexOnly = 'resourceExtname =~ /\\.hex$/i';
+
+	/** A clause that stops matching is a button that silently stops appearing. */
+	it("is a button in a hex file's tab, beside the editor's own", () => {
+		const entries = manifest.contributes.menus['editor/title'].filter((entry) => entry.command === COMMANDS.flashHexFile);
+		expect(entries).toEqual([{ command: COMMANDS.flashHexFile, when: hexOnly, group: 'navigation' }]);
+	});
+
+	it("is on a hex file's Explorer menu", () => {
+		const entry = manifest.contributes.menus['explorer/context'].find((item) => item.command === COMMANDS.flashHexFile);
+		expect(entry?.when).toBe(hexOnly);
+	});
+
+	/** A missing icon file is an empty button, with no error anywhere. */
+	it('has an icon for light themes and for dark', () => {
+		const command = manifest.contributes.commands.find((entry) => entry.command === COMMANDS.flashHexFile);
+		const icon = command?.icon as { light: string; dark: string } | undefined;
+		for (const theme of ['light', 'dark'] as const) {
+			expect(icon?.[theme], theme).toBeDefined();
+			expect(fs.existsSync(path.join(root, icon![theme])), icon![theme]).toBe(true);
 		}
 	});
 });

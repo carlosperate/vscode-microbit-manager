@@ -235,7 +235,11 @@
       {
         "command": "bbcmicrobit-manager.flashHexFile",
         "title": "Flash hex to micro:bit",
-        "category": "BBC micro:bit Manager"
+        "category": "BBC micro:bit Manager",
+        "icon": {
+          "light": "assets/flash-light.svg",
+          "dark": "assets/flash-dark.svg"
+        }
       },
       {
         "command": "bbcmicrobit-manager.openTerminal",
@@ -294,6 +298,13 @@
           "command": "bbcmicrobit-manager.flashHexFile",
           "when": "resourceExtname =~ /\\.hex$/i",
           "group": "navigation@100"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "bbcmicrobit-manager.flashHexFile",
+          "when": "resourceExtname =~ /\\.hex$/i",
+          "group": "navigation"
         }
       ],
       "view/title": [

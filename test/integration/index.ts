@@ -1,4 +1,4 @@
-import type { MenuGroup, MicrobitManagerApi } from '../../api';
+import type { HexSource, MenuGroup, MicrobitManagerApi } from '../../api';
 import * as vscode from 'vscode';
 
 import manifest from '../../package.json';
@@ -13,6 +13,7 @@ import {
 	PRODUCT,
 	SERIAL_MONITOR_EXTENSION,
 } from '../../src/config';
+import { flashHexFile } from '../../src/commands/flashFile';
 import { exists } from '../../src/debug/session';
 import { checkADebugSessionOnAFakeCore, checkTheConfigurationNamesTheSvd } from './debug';
 
@@ -96,7 +97,7 @@ async function checks(): Promise<void> {
 	await checkContributedCommandsResolve(extension);
 	await checkPairingIsHiddenWhereItCannotHappen(extension);
 	await checkTheSerialCompanionIsOfferedNotRequired(extension);
-	checkAHexFileOffersTheFlash(extension);
+	await checkTheHexOpenInTheEditorIsFlashed();
 	await checkTheConfigurationNamesTheSvd(extension, record);
 	await checkADebugSessionOnAFakeCore(extension, record);
 	await checkSettingCommandsChangeWhatTakesEffect('Memory Inspector', OPEN_MEMORY_SETTING, [
@@ -397,20 +398,73 @@ async function checkTheSerialCompanionIsOfferedNotRequired(extension: vscode.Ext
 }
 
 /**
- * Right-clicking a hex is the one way in that hands the command a file rather
- * than asking for one, and a `when` clause that stops matching is a menu item
- * that silently stops appearing. Asserted rather than run: the flash itself ends
- * at a picker or a board, and neither answers in a headless run.
+ * The command's handler against the workbench's real tabs and documents, its
+ * flash a stand-in that keeps what it was sent and reports failure, so no board
+ * and no success message. Not a non-hex tab: that ends at the picker.
  */
-function checkAHexFileOffersTheFlash(extension: vscode.Extension<unknown>): void {
-	const items: { command: string; when?: string }[] =
-		extension.packageJSON?.contributes?.menus?.['explorer/context'] ?? [];
-	const entry = items.find((item) => item.command === COMMANDS.flashHexFile);
-	record(
-		'a hex file offers the flash on its context menu',
-		entry !== undefined && (entry.when ?? '').includes('.hex'),
-		entry ? `when: ${entry.when ?? 'always, on every file'}` : `${COMMANDS.flashHexFile} is not on explorer/context`
-	);
+async function checkTheHexOpenInTheEditorIsFlashed(): Promise<void> {
+	const folder = vscode.workspace.workspaceFolders?.[0];
+	if (!folder) {
+		record('the hex open in the editor is the one flashed', false, 'no workspace folder');
+		return;
+	}
+	const hex = vscode.Uri.joinPath(folder.uri, 'board', 'MICROBIT.hex');
+	const other = vscode.Uri.joinPath(folder.uri, 'notes.txt');
+	const sent: HexSource[] = [];
+	const handler = flashHexFile((source) => {
+		sent.push(source);
+		return Promise.resolve(false);
+	});
+	// The handler never reads its context.
+	const press = async (...args: unknown[]) => {
+		sent.length = 0;
+		await handler(undefined as unknown as vscode.ExtensionContext, ...args);
+		return sent[0];
+	};
+	const describe = (source: HexSource | undefined) =>
+		source === undefined ? 'nothing' : typeof source === 'string' ? `text of ${source.length}` : `${source.length} bytes`;
+
+	let document: vscode.TextDocument | undefined;
+	try {
+		const editor = await vscode.window.showTextDocument(hex);
+		document = editor.document;
+		const disk = await vscode.workspace.fs.readFile(hex);
+		const saved = await press();
+		record(
+			'the hex open in the editor is the one flashed, read from its file',
+			saved instanceof Uint8Array && saved.length === disk.length,
+			`sent ${describe(saved)}, file ${disk.length} bytes`
+		);
+
+		const notes = await vscode.workspace.fs.readFile(other);
+		const given = await press(other);
+		record(
+			'a file handed to the command wins over the open hex',
+			given instanceof Uint8Array && given.length === notes.length,
+			`sent ${describe(given)}, notes.txt ${notes.length} bytes`
+		);
+
+		// Never saved: on desktop this is the bench's real file.
+		const edit = ':00000001FF';
+		// The editor turns this into the file's own line ending, CRLF on the bench.
+		await editor.edit((builder) => builder.insert(new vscode.Position(0, 0), `${edit}\n`));
+		const unsaved = await press();
+		record(
+			'a hex with unsaved changes sends what the editor shows',
+			typeof unsaved === 'string' && unsaved.startsWith(edit) && unsaved === editor.document.getText(),
+			`sent ${describe(unsaved)}${typeof unsaved === 'string' ? `, starting ${JSON.stringify(unsaved.slice(0, 12))}` : ''}`
+		);
+	} catch (error) {
+		record('the hex open in the editor is the one flashed', false, `threw: ${String(error)}`);
+	} finally {
+		// Reverted before closing, or closing it asks whether to save, which nobody answers here.
+		if (document?.isDirty) {
+			await vscode.window.showTextDocument(document);
+			await vscode.commands.executeCommand('workbench.action.files.revert');
+		}
+		record('the bench hex is left unchanged', document?.isDirty === false, document?.isDirty ? 'still edited' : 'unchanged');
+		await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+	}
 }
 
 /**
