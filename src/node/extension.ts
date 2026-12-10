@@ -4,7 +4,7 @@
  * web workbench, so a board is picked by the drive it mounts, then reached over
  * node-usb or through that drive.
  */
-import type { BoardInfo, HexSource, MicrobitManagerApi } from '../../api';
+import type { FlashOptions, HexSource, MicrobitManagerApi } from '../../api';
 import type { BoardVersion } from '@microbit/microbit-connection';
 import type { MicrobitUSBConnection } from '@microbit/microbit-connection/usb';
 import * as vscode from 'vscode';
@@ -22,36 +22,43 @@ import { board, boardToFlash, chooseBoard, connect, copyToDrive } from './flash'
 import { startGdbWorker } from './gdbHost';
 import { openTerminal } from './terminal';
 import { closeUsbConnection, flashUsbConnection, openUsbConnection } from './usb';
-import { createProgress } from '../ui/progress';
+import { createProgress, flashingLine } from '../ui/progress';
 import { createIdleStatusBar } from '../ui/statusbar';
 
-async function flashUsb(connection: MicrobitUSBConnection, image: string, version: BoardVersion): Promise<void> {
+async function flashUsb(connection: MicrobitUSBConnection, image: string, version: BoardVersion, name?: string): Promise<void> {
 	// No title: each step is already a whole sentence that names the product.
 	await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, cancellable: false }, (progress) => {
-		const step = createProgress(version);
+		const step = createProgress(version, name);
 		return flashUsbConnection(connection, image, (stage, percentage) => progress.report(step(stage, percentage)));
 	});
 }
 
-function refuseNotHex(text: string): boolean {
+function refuse(version: BoardVersion): void {
+	log(noProgramFor(version));
+	void vscode.window.showErrorMessage(`${PRODUCT}: ${noProgramFor(version)}`);
+}
+
+function refuseNotHex(text: string, name: string | undefined): boolean {
 	if (isIntelHex(text)) return false;
-	log('Not sent: the file is not Intel hex');
+	log(`Not sent: ${name ?? 'the file'} is not Intel hex`);
 	void vscode.window.showErrorMessage(`${PRODUCT}: ${NOT_A_HEX}`);
 	return true;
 }
 
-async function flashBoard(hex: HexSource, options?: { expect?: BoardInfo }): Promise<boolean> {
+async function flashBoard(hex: HexSource, options?: FlashOptions): Promise<boolean> {
+	const name = options?.name;
 	const text = typeof hex === 'string' ? hex : new TextDecoder().decode(hex);
-	if (refuseNotHex(text)) return false;
+	if (refuseNotHex(text, name)) return false;
 	const target = await boardToFlash(options?.expect);
 	if (!target) return false;
+	log(flashingLine(hex, name, target.version));
 	return flashDirectlyOrByDrive(
 		{
 			open: openUsbConnection,
 			close: closeUsbConnection,
-			flashUsb,
-			flashDrive: () => copyToDrive(hex, target),
-			refuse: (version) => void vscode.window.showErrorMessage(`${PRODUCT}: ${noProgramFor(version)}`),
+			flashUsb: (connection, image, version) => flashUsb(connection, image, version, name),
+			flashDrive: () => copyToDrive(hex, target, name),
+			refuse,
 			log,
 		},
 		target,
@@ -72,9 +79,9 @@ export function activate(context: vscode.ExtensionContext): MicrobitManagerApi {
 		access: { connect, board, flashHex: flashBoard },
 		debug: {
 			jspiHint: 'Debugging a micro:bit needs VS Code 1.103 or later.',
-			async openBoard(hex) {
+			async openBoard(hex, name) {
 				const text = hex && new TextDecoder().decode(hex);
-				if (text && refuseNotHex(text)) return undefined;
+				if (text && refuseNotHex(text, name)) return undefined;
 				// Picked by its drive, as Flash picks it.
 				const board = await chooseBoard('Which micro:bit do you want to debug?');
 				if (!board) return undefined;
@@ -82,19 +89,20 @@ export function activate(context: vscode.ExtensionContext): MicrobitManagerApi {
 				// The drive's unique id is what tells this board's USB device from another's.
 				const id = board.uniqueId;
 				if (!id) throw new Error(`Could not read the micro:bit's id from ${board.path}.`);
+				if (hex) log(flashingLine(hex, name, 'V2'));
 				// Chosen before anything is opened: a universal hex written whole crashes the board.
 				const image = text && imageFor(text, 'V2');
 				if (hex && !image) {
-					void vscode.window.showErrorMessage(`${PRODUCT}: ${noProgramFor('V2')}`);
+					refuse('V2');
 					return undefined;
 				}
 				const connection = await openWithProgram(
 					{
 						open: (afterDrive) => openUsbConnection(id, afterDrive),
 						close: closeUsbConnection,
-						flashUsb: (connection, program) => flashUsb(connection, program.image, 'V2'),
+						flashUsb: (connection, program) => flashUsb(connection, program.image, 'V2', name),
 						// Through the drive only: the session's own USB connection has just failed.
-						flashDrive: (program) => copyToDrive(program.hex, board),
+						flashDrive: (program) => copyToDrive(program.hex, board, name),
 						log,
 					},
 					hex && image ? { hex, image } : undefined

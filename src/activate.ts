@@ -2,7 +2,7 @@
  * Everything both entry points do the same way. The two hosts reach a board by
  * unrelated means, so the commands are the seam and everything else sits above.
  */
-import type { BoardInfo, HexSource, MicrobitManagerApi } from '../api';
+import type { MicrobitManagerApi } from '../api';
 import * as vscode from 'vscode';
 
 import { createApi } from './api';
@@ -24,14 +24,10 @@ import type { BoardState } from './ui/menu';
 
 export type CommandHandler = (context: vscode.ExtensionContext, ...args: unknown[]) => Promise<void>;
 
-export type FlashHex = (hex: HexSource, options?: { expect?: BoardInfo }) => Promise<boolean>;
+export type FlashHex = MicrobitManagerApi['flashHex'];
 
 /** What only a host can do with a board, which is everything the API is about. */
-export interface BoardAccess {
-	connect(): Promise<BoardInfo | undefined>;
-	board(): BoardInfo | undefined;
-	flashHex: FlashHex;
-}
+export type BoardAccess = Pick<MicrobitManagerApi, 'connect' | 'board' | 'flashHex'>;
 
 export type Entry = 'browser' | 'node';
 

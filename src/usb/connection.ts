@@ -411,6 +411,7 @@ export function flashBoard(
 	if (!board || writing) return Promise.resolve(false);
 
 	if (!matchesExpected(board, expected)) {
+		log(BOARD_CHANGED);
 		warn(BOARD_CHANGED);
 		return Promise.resolve(false);
 	}

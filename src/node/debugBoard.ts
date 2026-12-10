@@ -27,6 +27,7 @@ export async function openWithProgram<Connection, Program>(
 	if (program === undefined) return connection;
 	try {
 		await steps.flashUsb(connection, program);
+		steps.log('Flashed directly over USB.');
 		return connection;
 	} catch (error) {
 		steps.log(`Flashing over USB failed, so the drive is tried: ${reason(error)}`);

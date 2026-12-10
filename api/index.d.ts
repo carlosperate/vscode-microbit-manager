@@ -18,6 +18,13 @@ export interface BoardInfo {
 	readonly serialNumber: string | undefined;
 }
 
+export interface FlashOptions {
+	/** The board the hex was built for, so a board swapped during a slow build is caught rather than flashed with the wrong image. */
+	expect?: BoardInfo;
+	/** The file the progress and the output name, such as `main.hex`. A manager before 0.3.2 ignores it. */
+	name?: string;
+}
+
 /** One entry of the status bar menu, in the registering extension's own words. */
 export interface MenuCommand {
 	readonly command: string;
@@ -74,11 +81,8 @@ export interface MicrobitManagerApi {
 	/**
 	 * Connect if needed, then write. False when the user cancelled or it was
 	 * refused, in which case they have already been told why.
-	 *
-	 * Pass the `BoardInfo` the hex was built for as `expect`, and a board swapped
-	 * during a slow build is caught rather than flashed with the wrong image.
 	 */
-	flashHex(hex: HexSource, options?: { expect?: BoardInfo }): Promise<boolean>;
+	flashHex(hex: HexSource, options?: FlashOptions): Promise<boolean>;
 
 	/** The FAT16-safe save dialog, so there is one implementation of the naming rules. */
 	saveHex(hex: HexSource, baseName: string): Promise<boolean>;

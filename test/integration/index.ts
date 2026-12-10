@@ -411,13 +411,16 @@ async function checkTheHexOpenInTheEditorIsFlashed(): Promise<void> {
 	const hex = vscode.Uri.joinPath(folder.uri, 'board', 'MICROBIT.hex');
 	const other = vscode.Uri.joinPath(folder.uri, 'notes.txt');
 	const sent: HexSource[] = [];
-	const handler = flashHexFile((source) => {
+	const names: (string | undefined)[] = [];
+	const handler = flashHexFile((source, options) => {
 		sent.push(source);
+		names.push(options?.name);
 		return Promise.resolve(false);
 	});
 	// The handler never reads its context.
 	const press = async (...args: unknown[]) => {
 		sent.length = 0;
+		names.length = 0;
 		await handler(undefined as unknown as vscode.ExtensionContext, ...args);
 		return sent[0];
 	};
@@ -435,6 +438,7 @@ async function checkTheHexOpenInTheEditorIsFlashed(): Promise<void> {
 			saved instanceof Uint8Array && saved.length === disk.length,
 			`sent ${describe(saved)}, file ${disk.length} bytes`
 		);
+		record('the flash is told the file name, for its progress and output', names[0] === 'MICROBIT.hex', `name ${String(names[0])}`);
 
 		const notes = await vscode.workspace.fs.readFile(other);
 		const given = await press(other);

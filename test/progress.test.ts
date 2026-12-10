@@ -2,7 +2,7 @@ import { ProgressStage } from '@microbit/microbit-connection';
 import { describe, expect, it } from 'vitest';
 
 import { PRODUCT } from '../src/config';
-import { createProgress } from '../src/ui/progress';
+import { createProgress, flashingLine, flashingTitle } from '../src/ui/progress';
 
 describe('what a flash reports while it runs', () => {
 	it('has a label for every stage the library can report', () => {
@@ -75,5 +75,28 @@ describe('what a flash reports while it runs', () => {
 		const { message } = createProgress('V2')(ProgressStage.FullFlashing);
 
 		expect(message).toBe(`${PRODUCT}: flashing micro:bit V2. Performing a full flash, which can take longer`);
+	});
+
+	it('names the hex when it has a name', () => {
+		const { message } = createProgress('V2', 'main.hex')(ProgressStage.PartialFlashing);
+
+		expect(message).toBe(`${PRODUCT}: flashing main.hex to micro:bit V2. Performing fast flash`);
+	});
+
+	it("names the hex in the drive copy's title when it has a name", () => {
+		expect(flashingTitle('main.hex')).toBe(`${PRODUCT}: flashing main.hex to the micro:bit`);
+		expect(flashingTitle(undefined)).toBe(`${PRODUCT}: flashing the micro:bit`);
+	});
+});
+
+describe("a flash's first line in the output", () => {
+	it('names the hex, its size rounded up to a KB, and the board', () => {
+		expect(flashingLine('x'.repeat(1025), 'main.hex', 'V2')).toBe('Flashing main.hex (2 KB) to the micro:bit V2');
+		expect(flashingLine(new Uint8Array(2048), 'main.hex', 'V1')).toBe('Flashing main.hex (2 KB) to the micro:bit V1');
+	});
+
+	/** A language extension built before names were passed, and a drive whose version is unknown. */
+	it('says a hex and the micro:bit when it knows neither', () => {
+		expect(flashingLine(new Uint8Array(10), undefined, undefined)).toBe('Flashing a hex (1 KB) to the micro:bit');
 	});
 });

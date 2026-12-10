@@ -40,7 +40,7 @@ describe("a desktop session's board", () => {
 	it('takes its program over the connection it keeps', async () => {
 		const { steps, calls } = fakeSteps();
 		expect(await openWithProgram(steps, 'hex')).toBe(1);
-		expect(calls).toEqual(['open 1', 'usb 1 hex']);
+		expect(calls).toEqual(['open 1', 'usb 1 hex', 'log: Flashed directly over USB.']);
 	});
 
 	it('falls back on the drive when the USB flash fails, then opens the board again', async () => {

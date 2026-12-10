@@ -52,7 +52,7 @@ export interface DebugHost {
 	 * A V2, checked with `requireV2` before anything is written, then `hex` flashed if given, under
 	 * the session's reservation. Undefined once the user has been told why not.
 	 */
-	openBoard(hex: Uint8Array | undefined): Promise<SessionBoard | undefined>;
+	openBoard(hex: Uint8Array | undefined, name: string | undefined): Promise<SessionBoard | undefined>;
 	startWorker(): GdbWorker;
 }
 
@@ -124,6 +124,7 @@ export class MicrobitDebugSession extends GDBTargetDebugSession {
 			await this.#launcher.close();
 			// A launch the user stopped fails only because they did, so VS Code shows no dialog for it.
 			const format = error instanceof Error ? error.message : String(error);
+			log(`Debug launch ${this.#ending ? 'stopped' : 'failed'}: ${format}`);
 			this.sendErrorResponse(response, { id: 1, format, showUser: !this.#ending });
 			return;
 		}
@@ -258,15 +259,15 @@ class Launcher {
 			vscode.workspace.fs.readFile(vscode.Uri.joinPath(this.#extensionUri, 'dist', 'gdb.wasm')),
 		]);
 		this.#stillWanted();
-		this.#opening = this.#attach(hex);
+		this.#opening = this.#attach(hex, args.hex && vscode.Uri.parse(asUri(args.hex)).path.split('/').pop());
 		await this.#opening;
 		this.#stillWanted();
 		this.#files = { elf, wasm };
 	}
 
 	/** The server is made here, so a session stopped during the attach still lets the core go. */
-	async #attach(hex: Uint8Array | undefined): Promise<void> {
-		this.#board = await this.#host.openBoard(hex);
+	async #attach(hex: Uint8Array | undefined, name: string | undefined): Promise<void> {
+		this.#board = await this.#host.openBoard(hex, name);
 		this.#stillWanted();
 		const connection = this.#board?.connection;
 		if (!connection) throw new Error('The micro:bit could not be reached, so there is nothing to debug.');

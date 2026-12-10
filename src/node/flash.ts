@@ -10,6 +10,7 @@ import { PRODUCT } from '../config';
 import { copyHex, type CopyOutcome } from '../drive/copy';
 import { boardAt, DriveNotAnswering, DrivesNotListed, findBoards, matches, type Board } from '../drive/volume';
 import { log } from '../log';
+import { flashingTitle } from '../ui/progress';
 import { createCopyIo, createDriveIo, machine } from './io';
 
 const driveIo = createDriveIo(log);
@@ -89,7 +90,7 @@ export async function boardToFlash(expect?: BoardInfo): Promise<Board | undefine
 }
 
 /** Read again first: a USB attempt can take half a minute, and a mount point outlives its board. */
-export async function copyToDrive(hex: HexSource, target: Board): Promise<boolean> {
+export async function copyToDrive(hex: HexSource, target: Board, name?: string): Promise<boolean> {
 	const found = await only(target.path);
 	if (!found) return false;
 	if (!found[0] || found[0].uniqueId !== target.uniqueId) {
@@ -100,7 +101,7 @@ export async function copyToDrive(hex: HexSource, target: Board): Promise<boolea
 	// The progress covers the wait as well as the write: the board takes the hex
 	// off the drive afterwards, and that is half a minute with nothing on screen.
 	return vscode.window.withProgress(
-		{ location: vscode.ProgressLocation.Notification, title: `${PRODUCT}: flashing the micro:bit` },
+		{ location: vscode.ProgressLocation.Notification, title: flashingTitle(name) },
 		() => send(hex, target)
 	);
 }
@@ -108,7 +109,10 @@ export async function copyToDrive(hex: HexSource, target: Board): Promise<boolea
 async function send(hex: HexSource, target: Board): Promise<boolean> {
 	const bytes = typeof hex === 'string' ? new TextEncoder().encode(hex) : hex;
 	const outcome = await copyHex(createCopyIo(target.path, log), bytes, target.uniqueId);
-	if (outcome.result === 'taken') return true;
+	if (outcome.result === 'taken') {
+		log('Flashed through the MICROBIT drive.');
+		return true;
+	}
 	const message = explain(outcome);
 	log(message);
 	void vscode.window.showErrorMessage(message);

@@ -1,6 +1,16 @@
 import { ProgressStage, type BoardVersion } from '@microbit/microbit-connection';
+import type { HexSource } from '../../api';
 
 import { PRODUCT } from '../config';
+
+/** The drive copy's progress title, which has no stages to report. */
+export const flashingTitle = (name: string | undefined) => `${PRODUCT}: flashing ${name ? `${name} to ` : ''}the micro:bit`;
+
+/** The output's first line for every flash, so the log says what went where. */
+export function flashingLine(hex: HexSource, name: string | undefined, version: BoardVersion | undefined): string {
+	const bytes = typeof hex === 'string' ? hex.length : hex.byteLength;
+	return `Flashing ${name ?? 'a hex'} (${Math.ceil(bytes / 1024)} KB) to the micro:bit${version ? ` ${version}` : ''}`;
+}
 
 /** One `progress.report`: a label always, a bar movement only when there is one. */
 export interface Step {
@@ -33,9 +43,9 @@ const DETAILS: Record<ProgressStage, string> = {
  * to a full one keeps the bar where it was and says so in the label, which is
  * the only honest thing a one-directional bar can do.
  */
-export function createProgress(version: BoardVersion): (stage: ProgressStage, progress?: number) => Step {
+export function createProgress(version: BoardVersion, name?: string): (stage: ProgressStage, progress?: number) => Step {
 	let reported = 0;
-	const prefix = `${PRODUCT}: flashing micro:bit ${version}.`;
+	const prefix = `${PRODUCT}: flashing ${name ? `${name} to ` : ''}micro:bit ${version}.`;
 
 	return (stage, progress) => {
 		const detail = DETAILS[stage] ?? DETAILS[ProgressStage.Initializing];

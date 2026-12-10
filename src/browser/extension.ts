@@ -36,10 +36,10 @@ export function activate(context: vscode.ExtensionContext): MicrobitManagerApi {
 		debug: {
 			jspiHint: 'Debugging a micro:bit needs WebAssembly JSPI, in Chrome or Edge 137 or later.',
 			gdbScript: dist('gdb.js'),
-			async openBoard(hex) {
+			async openBoard(hex, name) {
 				if (!(await connectUsb())) return undefined;
 				requireV2(boardVersion());
-				if (hex && !(await flashHex(hex))) return undefined;
+				if (hex && !(await flashHex(hex, { name }))) return undefined;
 				const connection = boardConnection();
 				// The manager's own connection, which stays connected after the session.
 				return connection && { connection, close: async () => {} };

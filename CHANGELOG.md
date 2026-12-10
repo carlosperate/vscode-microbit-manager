@@ -7,6 +7,10 @@
   file only when no `.hex` is open.
 - When a flash is triggered from a `.hex` file with unsaved changes,
   the extension flashes the unsaved changes as the editor shows them.
+- The flash progress names the `.hex` being flashed, and the output logs
+  which file went to which board, how, and whether it worked.
+- API 0.3.2: `flashHex` takes an optional `name` for the file.
+  Compatible with 0.3.0.
 
 ## v0.6.0 - 2026/12/08
 

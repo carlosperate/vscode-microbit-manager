@@ -29,7 +29,7 @@ export function flashHexFile(flashHex: FlashHex) {
 			return;
 		}
 
-		if (await flashHex(hex)) {
+		if (await flashHex(hex, { name: name(file) })) {
 			void vscode.window.showInformationMessage(`${PRODUCT}: flashed ${name(file)} to the micro:bit.`);
 		}
 	};

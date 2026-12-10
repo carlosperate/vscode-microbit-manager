@@ -1,3 +1,5 @@
+import { version as apiVersion } from '../api/package.json';
+
 /**
  * Every id this extension contributes, in one place. The manifest repeats them
  * because VS Code reads it rather than the code, and the integration tests are
@@ -41,7 +43,7 @@ export type CommandId = (typeof COMMANDS)[keyof typeof COMMANDS];
  * against, so it moves when the contract does and stays put when only the
  * extension ships. Here rather than beside the API object, which reaches `vscode`.
  */
-export const API_VERSION = '0.3.1';
+export const API_VERSION = apiVersion;
 
 /**
  * The user-facing name. The display name, every command category, the output
