@@ -1,6 +1,6 @@
 # Release Notes
 
-## v0.6.1 - Unreleased
+## v0.7.0 - 2026/12/11
 
 - Added a Flash button in the text editor when a `.hex` file is opened.
 - Flash hex to micro:bit flashes the `.hex` open in the editor, and asks for a
