@@ -1,16 +1,20 @@
 import * as vscode from 'vscode';
 
-import { openNativeSerial } from '../serial/eclipse';
 import { reportSerialFailure } from '../serial/failure';
+import { SerialMonitorError } from '../serial/provider';
+
+const OPEN_SERIAL_COMMAND = 'serial-monitor.openSerial';
 
 /**
- * The serial terminal, which the Eclipse companion owns here exactly as it does
- * on the web. Port enumeration, baud selection and the pseudoterminal are all
- * its; nothing here opens a port, and nothing here depends on a native module.
+ * Eclipse's own open command, which picks the port and the baud rate itself.
+ * Desktop only: on the web the same command asks for a Web Serial port.
  */
 export async function openTerminal(): Promise<void> {
 	try {
-		await openNativeSerial(await vscode.commands.getCommands(true));
+		if (!(await vscode.commands.getCommands(true)).includes(OPEN_SERIAL_COMMAND)) {
+			throw new SerialMonitorError('Install or enable the Eclipse Serial Monitor extension.');
+		}
+		await vscode.commands.executeCommand(OPEN_SERIAL_COMMAND);
 	} catch (error) {
 		await reportSerialFailure(error);
 	}

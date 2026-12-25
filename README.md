@@ -76,9 +76,11 @@ Alternatively, add a configuration to `.vscode/launch.json` and press F5:
 During the debug session, flashing and connecting or disconnecting the board
 are refused.
 
-[Peripheral Inspector](https://open-vsx.org/extension/eclipse-cdt/peripheral-inspector)
-and [Memory Inspector](https://open-vsx.org/extension/eclipse-cdt/memory-inspector)
-extensions are included.
+[Peripheral Inspector](https://marketplace.visualstudio.com/items?itemName=eclipse-cdt.peripheral-inspector)
+and [Memory Inspector](https://marketplace.visualstudio.com/items?itemName=eclipse-cdt.memory-inspector)
+extensions are installed as dependencies, together with
+[Serial Monitor](https://marketplace.visualstudio.com/items?itemName=eclipse-cdt.serial-monitor)
+for the serial terminal.
 
 Limits:
 

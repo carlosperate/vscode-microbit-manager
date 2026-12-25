@@ -42,44 +42,15 @@ beforeEach(() => {
 	port = new TransportSerialPort(transport, { info: BOARD, disconnected: GONE });
 });
 
-const readAll = async (readable: ReadableStream<Uint8Array>, chunks: number): Promise<string> => {
-	const reader = readable.getReader();
-	let text = '';
-	for (let read = 0; read < chunks; read++) text += new TextDecoder().decode((await reader.read()).value);
-	reader.releaseLock();
-	return text;
-};
-
 describe('the Web Serial adapter over a transport', () => {
 	/**
 	 * Eclipse names a terminal from `getInfo()` when no name is passed, and reads
 	 * `{}` as `Unknown Vendor - Unknown Product`, so what goes in must come out
-	 * untouched: the ids for a board, and nothing at all for the simulator.
+	 * untouched.
 	 */
 	it('hands back exactly the identity it was given', () => {
 		expect(port.getInfo()).toEqual(BOARD);
 		expect(new TransportSerialPort(transport, { info: {}, disconnected: GONE }).getInfo()).toEqual({});
-	});
-
-	/**
-	 * The one line that says which device this is, since the simulator's REPL
-	 * banner names the same board as hardware does. It has to land before anything
-	 * the other end says, and a port given none prints nothing of its own.
-	 */
-	it('prints the banner first, as a line, and only when given one', async () => {
-		const described = new TransportSerialPort(transport, {
-			info: {},
-			disconnected: GONE,
-			banner: 'This terminal is connected to the simulator.',
-		});
-		await described.open({ baudRate: SERIAL_BAUD_RATE });
-		transport.emitData('>>> ');
-		expect(await readAll(described.readable!, 2)).toBe('This terminal is connected to the simulator.\n>>> ');
-		await described.close();
-
-		await port.open({ baudRate: SERIAL_BAUD_RATE });
-		transport.emitData('>>> ');
-		expect(await readAll(port.readable!, 1)).toBe('>>> ');
 	});
 
 	it('attaches one listener and exposes incoming strings as bytes', async () => {
@@ -155,7 +126,6 @@ describe('the Web Serial adapter over a transport', () => {
 		expect(transport.dataListeners.size).toBe(1);
 	});
 
-	/** The message is the caller's: a board is disconnected, a simulator is stopped. */
 	it('ends the stream with the given message when the other end goes away', async () => {
 		await port.open({ baudRate: SERIAL_BAUD_RATE });
 		const reader = port.readable!.getReader();

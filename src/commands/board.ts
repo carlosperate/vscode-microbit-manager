@@ -2,7 +2,6 @@ import * as vscode from 'vscode';
 
 import { PRODUCT } from '../config';
 import { BUSY, debugging } from '../debug/lock';
-import { hasSerialSession } from '../serial/eclipse';
 import { connectBoard, disconnectBoard } from '../usb/connection';
 
 /**
@@ -15,17 +14,10 @@ export async function connect(): Promise<void> {
 	if (await connectBoard()) void vscode.window.showInformationMessage(`${PRODUCT}: the micro:bit is connected.`);
 }
 
-/**
- * Hands the board back, so another window or the MICROBIT drive can have it.
- *
- * A Web Serial terminal is the exception: the port belongs to the companion that
- * opened it, whose API can open, reveal, pause and resume a terminal but never
- * close one. Saying nothing is connected there would be untrue in front of a
- * terminal that is plainly talking to a board, so it names what holds it.
- */
+/** Hands the board back, so another window or the MICROBIT drive can have it. */
 export async function disconnect(): Promise<void> {
 	if (refusedWhileDebugging()) return;
-	await disconnectBoard(hasSerialSession('webserial'));
+	await disconnectBoard();
 }
 
 /** A new connection strands a debug session's calls on a device that has gone. */

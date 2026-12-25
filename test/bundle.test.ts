@@ -93,6 +93,12 @@ it("reads the desktop bundle's own navigator, never the host's", () => {
 	expect(browser).toContain('navigator.usb');
 });
 
+/** On the web, Eclipse's own open command asks for a Web Serial port, which Firefox never lets it use. */
+it('leaves opening a port to Eclipse on the desktop only', () => {
+	expect(node).toContain('serial-monitor.openSerial');
+	expect(browser).not.toMatch(/serial-monitor\.openSerial|requestSerialPort|navigator\.serial/);
+});
+
 /**
  * Which libraries the desktop bundle takes in: a new one there should be a decision. The universal
  * hex library picks the V2 program a debug session flashes over USB.

@@ -69,16 +69,6 @@ describe('the status bar menu', () => {
 		expect(commands('unpairable')).toEqual(WORK);
 	});
 
-	/**
-	 * The Web Serial route: a terminal holds the port and this extension has no
-	 * connection of its own. Both entries are true at once, and hiding Disconnect
-	 * is what leaves a user holding a live terminal with no way to ask what has
-	 * the board.
-	 */
-	it('offers both while a terminal holds the board', () => {
-		expect(commands('held-by-terminal')).toEqual([COMMANDS.connect, ...WORK, COMMANDS.disconnect]);
-	});
-
 	it('keeps a command it has no place for, at the end', () => {
 		const entries = menuCommands(
 			contributed('bbcmicrobit-manager.unplaced', COMMANDS.flashHexFile),
@@ -93,9 +83,8 @@ describe('the status bar menu', () => {
 	 * than being in the wrong place, so this pins the maintenance of the order as
 	 * well as the fallback.
 	 */
-	it('places every command it contributes, in every state', () => {
-		const states: BoardState[] = ['unpairable', 'disconnected', 'connected', 'held-by-terminal'];
-		const placed = new Set(states.flatMap((state) => [...menuOrder(state, [])]));
+	it('places every command it contributes', () => {
+		const placed = new Set(menuOrder([]));
 		const missing = Object.values(COMMANDS).filter(
 			(id) => id !== COMMANDS.showMenu && !PANEL_ONLY.includes(id) && !placed.has(id)
 		);

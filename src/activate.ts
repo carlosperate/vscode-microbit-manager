@@ -18,7 +18,6 @@ import { registerDebugger } from './debug/register';
 import type { DebugHost } from './debug/session';
 import { createLog, log } from './log';
 import { MenuGroups } from './menuGroups';
-import { createSerialMonitor } from './serial/eclipse';
 import { createPanel } from './ui/panel';
 import type { BoardState } from './ui/menu';
 
@@ -51,7 +50,6 @@ export function activateHost(context: vscode.ExtensionContext, host: Host): Micr
 	createLog(context);
 	log(`Extension activated, ${host.entry} entry`);
 
-	createSerialMonitor(context);
 	createPanel(context);
 	// The status bar item belongs to whichever host built it: on web it tracks a
 	// live connection, so it is created with one rather than beside it.

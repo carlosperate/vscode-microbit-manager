@@ -5,14 +5,8 @@ import { PRODUCT } from '../config';
 /** Where a micro:bit's interface firmware is updated from. */
 const FIRMWARE_UPDATE = 'https://microbit.org/get-started/user-guide/firmware/';
 
-/**
- * The way to program a board that is open on every host and every browser.
- * This extension has no Save Hex of its own: it puts a hex somebody already has
- * onto a board, so the advice is about the file rather than about building one.
- */
-const SAVE_HEX = 'Copy the hex file onto the MICROBIT drive instead.';
-
-export const NO_WEBUSB = `this feature needs a WebUSB capable browser like Chrome or Edge. ${SAVE_HEX}`;
+/** Said to whatever needed the board, a flash, the terminal or a debug session, so it names none. */
+export const NO_WEBUSB = 'this feature needs a WebUSB capable browser like Chrome or Edge.';
 
 /**
  * Nothing on this host can ask for permission to use a board. Desktop VS Code
@@ -20,7 +14,7 @@ export const NO_WEBUSB = `this feature needs a WebUSB capable browser like Chrom
  * host is a worker, and the workbench command that bridges the two is
  * registered only in the web workbench.
  */
-export const NO_PAIRING = `this window cannot ask for permission to use a micro:bit. ${SAVE_HEX}`;
+export const NO_PAIRING = 'this window cannot ask for permission to use a micro:bit.';
 
 /**
  * The chooser rejecting without ever opening. Chrome's site settings can block
@@ -29,7 +23,7 @@ export const NO_PAIRING = `this window cannot ask for permission to use a micro:
  */
 export const CHOOSER_REFUSED =
 	'the device chooser did not open. If this is a browser, check that USB devices are allowed for this site in ' +
-	`its settings. ${SAVE_HEX}`;
+	'its settings.';
 
 /** More than one board is allowed, and the library took the wrong one. */
 export const WRONG_BOARD =

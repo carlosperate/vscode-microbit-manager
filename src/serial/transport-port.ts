@@ -2,11 +2,8 @@ import type { SerialPortLike, SerialTransport } from './types';
 
 export const SERIAL_BAUD_RATE = 115200;
 
-/** Through `typeof`: the desktop bundle compiles this too, and node's types declare the global as a value only. */
-type Decoder = InstanceType<typeof TextDecoder>;
-
 interface PortState {
-	decoder: Decoder;
+	decoder: TextDecoder;
 	readableController?: ReadableStreamDefaultController<Uint8Array>;
 	writableController?: WritableStreamDefaultController;
 	writableEnded: boolean;
@@ -20,14 +17,11 @@ export interface PortDescription {
 	info: SerialPortInfo;
 	/** Printed as the terminal closes, when the other end goes away. */
 	disconnected: string;
-	/** One line printed first, before anything the other end says. */
-	banner?: string;
 }
 
 /**
  * Adapts a transport's string events to the byte streams Eclipse consumes. It
- * takes the port's identity rather than knowing any device: the same adapter
- * serves a WebUSB board and the simulator, and the desktop bundle carries it.
+ * takes the port's identity and closing message rather than knowing any device.
  */
 export class TransportSerialPort implements SerialPortLike {
 	public readable: ReadableStream<Uint8Array> | null = null;
@@ -57,10 +51,10 @@ export class TransportSerialPort implements SerialPortLike {
 		this.readable = new ReadableStream<Uint8Array>({
 			start: (controller) => {
 				state.readableController = controller;
-				const { banner, disconnected } = this.description;
-				if (banner) controller.enqueue(encoder.encode(`${banner}\n`));
 				state.stopData = this.transport.onData((data) => controller.enqueue(encoder.encode(data)));
-				state.stopDisconnect = this.transport.onDisconnect(() => this.finish(new Error(disconnected)));
+				state.stopDisconnect = this.transport.onDisconnect(() =>
+					this.finish(new Error(this.description.disconnected))
+				);
 			},
 			cancel: () => this.finish(undefined, false),
 		});
@@ -125,7 +119,7 @@ export class TransportSerialPort implements SerialPortLike {
 		return tracked;
 	}
 
-	private async flush(decoder: Decoder): Promise<void> {
+	private async flush(decoder: TextDecoder): Promise<void> {
 		const trailing = decoder.decode();
 		if (trailing) await this.transport.write(trailing);
 	}

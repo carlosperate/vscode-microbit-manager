@@ -41,7 +41,6 @@ describe('what Disconnect does', () => {
 			flashing: false,
 			connecting: false,
 			releasing: false,
-			heldByTerminal: false,
 			...about,
 		});
 
@@ -61,7 +60,7 @@ describe('what Disconnect does', () => {
 	it('refuses while a flash is running, whatever else is happening', () => {
 		expect(action({ flashing: true })).toBe('wait-for-flash');
 		expect(action({ flashing: true, connecting: true })).toBe('wait-for-flash');
-		expect(action({ flashing: true, releasing: true, heldByTerminal: true })).toBe('wait-for-flash');
+		expect(action({ flashing: true, releasing: true })).toBe('wait-for-flash');
 	});
 
 	/**
@@ -75,30 +74,6 @@ describe('what Disconnect does', () => {
 	/** A connect in flight outranks it: that one cannot be called off at all. */
 	it('answers for the connect first when both are in flight', () => {
 		expect(action({ connecting: true, releasing: true })).toBe('wait-for-connect');
-	});
-
-	/**
-	 * The Web Serial route: a terminal has the port and there is no connection of
-	 * ours to release. It comes last, because a connection we can actually hand
-	 * back outranks a port we never held.
-	 */
-	it('names the terminal when it is the only thing holding the board', () => {
-		expect(action({ status: ConnectionStatus.NoAuthorizedDevice, heldByTerminal: true })).toBe('held-by-terminal');
-	});
-
-	it('releases its own connection rather than pointing at a terminal', () => {
-		expect(action({ status: ConnectionStatus.Connected, heldByTerminal: true })).toBe('release');
-	});
-
-	/**
-	 * A connect in flight reads as idle, because USB never reports `Connecting`, so
-	 * a terminal holding the port must not swallow the promise to hand the board
-	 * back once the chooser is done with.
-	 */
-	it('still promises the board back mid-connect while a terminal holds it', () => {
-		expect(action({ status: ConnectionStatus.NoAuthorizedDevice, connecting: true, heldByTerminal: true })).toBe(
-			'wait-for-connect'
-		);
 	});
 
 	/**

@@ -29,7 +29,6 @@ import {
 	NOT_A_MICROBIT,
 	WRONG_BOARD,
 } from '../ui/errors';
-import { revealSerialSession } from '../serial/eclipse';
 import { SerialWriteGate } from '../serial/transport';
 import type { SerialTransport } from '../serial/types';
 import { createStatusBar, type StatusBar } from '../ui/statusbar';
@@ -42,7 +41,7 @@ import { boardStillMissing, disconnectAction, isIdle, mayJoinAttempt, shouldReco
  * the class that would and never instantiates it, so a board can be used there
  * and never authorised.
  */
-export const REQUEST_USB_DEVICE = 'workbench.experimental.requestUsbDevice';
+const REQUEST_USB_DEVICE = 'workbench.experimental.requestUsbDevice';
 
 /**
  * A device is absent from `getDevices()` for the whole turn its own disconnect
@@ -50,6 +49,8 @@ export const REQUEST_USB_DEVICE = 'workbench.experimental.requestUsbDevice';
  * tells a reset that comes straight back from a cable pulled out.
  */
 const RESETTLE_MS = 1500;
+
+const NOTHING_CONNECTED = `${PRODUCT}: no micro:bit is connected.`;
 
 let connection: MicrobitUSBConnection | undefined;
 let serialTransport: SerialWriteGate | undefined;
@@ -304,10 +305,10 @@ export async function connectBoard(): Promise<boolean> {
 	return report(board, attempted.outcome);
 }
 
-export async function disconnectBoard(heldByTerminal: boolean): Promise<void> {
+export async function disconnectBoard(): Promise<void> {
 	const board = connection;
 	if (!board) {
-		await reportNothingOfOurs(heldByTerminal);
+		void vscode.window.showInformationMessage(NOTHING_CONNECTED);
 		return;
 	}
 
@@ -317,7 +318,6 @@ export async function disconnectBoard(heldByTerminal: boolean): Promise<void> {
 			flashing: writing !== undefined,
 			connecting: attempt !== undefined,
 			releasing: releasing !== undefined,
-			heldByTerminal,
 		})
 	) {
 		case 'wait-for-flash':
@@ -326,10 +326,7 @@ export async function disconnectBoard(heldByTerminal: boolean): Promise<void> {
 			);
 			return;
 		case 'nothing-connected':
-			void vscode.window.showInformationMessage(`${PRODUCT}: no micro:bit is connected.`);
-			return;
-		case 'held-by-terminal':
-			await reportNothingOfOurs(true);
+			void vscode.window.showInformationMessage(NOTHING_CONNECTED);
 			return;
 		case 'wait-for-connect':
 			releaseWhenIdle = true;
@@ -345,22 +342,6 @@ export async function disconnectBoard(heldByTerminal: boolean): Promise<void> {
 			await releaseBoard(board);
 			void vscode.window.showInformationMessage(`${PRODUCT}: the micro:bit is disconnected.`);
 	}
-}
-
-/**
- * With no connection of ours, a Web Serial terminal may still hold the port. It
- * is revealed rather than described, both because that is the terminal the user
- * has to close and because nothing else reports one they closed already: a
- * handle that no longer resolves is how that is noticed.
- */
-async function reportNothingOfOurs(heldByTerminal: boolean): Promise<void> {
-	if (heldByTerminal && (await revealSerialSession('webserial'))) {
-		void vscode.window.showInformationMessage(
-			`${PRODUCT}: the serial terminal holds this micro:bit. Close that terminal to release it.`
-		);
-		return;
-	}
-	void vscode.window.showInformationMessage(`${PRODUCT}: no micro:bit is connected.`);
 }
 
 /**
@@ -452,7 +433,7 @@ async function write(
  * whole body is a `navigator.usb` read, which is the property a privacy
  * extension replaces with a throwing getter.
  */
-export async function usbAvailable(): Promise<boolean> {
+async function usbAvailable(): Promise<boolean> {
 	if (!connection) return false;
 	try {
 		return (await connection.checkAvailability()) === 'available';

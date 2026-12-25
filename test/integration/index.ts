@@ -367,14 +367,13 @@ async function checkTheSerialCompanionIsOfferedNotRequired(extension: vscode.Ext
 	);
 
 	const installed = vscode.extensions.getExtension(SERIAL_MONITOR_EXTENSION) !== undefined;
-	// Only in the Node host. On web the route reaches for the WebUSB port first,
-	// so running it opens a device chooser rather than meeting the companion, and
-	// leaves a connect in flight for every check after this one.
+	// Only in the Node host. On web the command opens a device chooser before it
+	// meets the companion, and leaves a connect in flight for every later check.
 	if (describeHost() === 'browser') {
 		record(
 			'the serial terminal answers rather than throwing',
 			true,
-			'skipped on web, where the route asks for a board before it asks for the companion'
+			'skipped on web, where the command asks for a board before it asks for the companion'
 		);
 		return;
 	}

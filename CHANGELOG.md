@@ -1,5 +1,10 @@
 # Release Notes
 
+## v0.7.1 - Unreleased
+
+- Removed the Web Serial fallback for the serial terminal, it wasn't working
+  on Firefox, and not needed on Chrome-based browsers.
+
 ## v0.7.0 - 2026/12/11
 
 - Added a Flash button in the text editor when a `.hex` file is opened.

@@ -11,7 +11,6 @@ import { connect, disconnect } from '../commands/board';
 import { openTerminal } from '../commands/openTerminal';
 import { COMMANDS } from '../config';
 import { requireV2 } from '../debug/session';
-import { hasSerialSession } from '../serial/eclipse';
 import {
 	boardAttached,
 	boardConnection,
@@ -47,10 +46,7 @@ export function activate(context: vscode.ExtensionContext): MicrobitManagerApi {
 			startWorker: () => startGdbWorker(dist('gdb-worker-web.js')),
 		},
 		start: createBoard,
-		// A Web Serial terminal holds the board without this extension being connected
-		// to it, and the menu has to offer a Disconnect that can say so.
-		boardState: () =>
-			boardAttached() ? 'connected' : hasSerialSession('webserial') ? 'held-by-terminal' : 'disconnected',
+		boardState: () => (boardAttached() ? 'connected' : 'disconnected'),
 	});
 }
 

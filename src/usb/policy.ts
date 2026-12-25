@@ -47,7 +47,6 @@ export type DisconnectAction =
 	| 'wait-for-flash'
 	| 'wait-for-connect'
 	| 'already-releasing'
-	| 'held-by-terminal'
 	| 'release';
 
 /**
@@ -62,15 +61,11 @@ export function disconnectAction(state: {
 	flashing: boolean;
 	connecting: boolean;
 	releasing: boolean;
-	heldByTerminal: boolean;
 }): DisconnectAction {
 	// First of all, and it is the one answer that is about damage rather than
 	// tidiness: taking the device away mid-write leaves a board halted part-written.
 	if (state.flashing) return 'wait-for-flash';
 	if (state.connecting) return 'wait-for-connect';
 	if (state.releasing) return 'already-releasing';
-	if (!isIdle(state.status)) return 'release';
-	// Last, and only with nothing of ours to give back: a connection of our own is
-	// the one that can actually be released, and it outranks a port we never held.
-	return state.heldByTerminal ? 'held-by-terminal' : 'nothing-connected';
+	return isIdle(state.status) ? 'nothing-connected' : 'release';
 }
