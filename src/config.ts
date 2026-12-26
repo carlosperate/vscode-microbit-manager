@@ -118,5 +118,5 @@ export const DEFAULT_DEBUG_CONFIGURATION = {
 	sourceMap: { '/project/source/': '${workspaceFolder}/' },
 };
 
-/** The nRF52833's registers, in this extension, which the Peripheral Inspector reads. */
-export const SVD_PATH = ['assets', 'nrfx', 'nrf52833.svd'];
+// GitHub Pages compresses XML but serves a bare .svd uncompressed.
+export const SVD_PATH = ['assets', 'nrfx', 'nrf52833.svd.xml'];

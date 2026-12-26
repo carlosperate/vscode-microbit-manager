@@ -108,6 +108,6 @@ MIT.
 Debugging ships
 [GDB compiled to WebAssembly](https://github.com/carlosperate/arm-none-eabi-gdb-wasm),
 under the GNU GPL version 3 or later, Nordic Semiconductor's description of the
-nRF52833 (`assets/nrfx/nrf52833.svd`, BSD 3-clause), and other libraries under
+nRF52833 (`nrf52833.svd`, BSD 3-clause), and other libraries under
 their own licences. The notices of all of them ship inside the extension, in
 `dist/licenses/`.

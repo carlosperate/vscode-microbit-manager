@@ -32,7 +32,7 @@ const files = [
 	...GDB_FILES.map((name) => `dist/${name}`),
 	'dist/licenses/arm-none-eabi-gdb-wasm/LICENSES',
 	// The Peripheral Inspector's register descriptions, which a debug configuration names.
-	'assets/nrfx/nrf52833.svd',
+	'assets/nrfx/nrf52833.svd.xml',
 	'dist/licenses/nrfx/LICENSE',
 	// node-usb's own loader, which picks the library below for the platform it runs on.
 	'node_modules/usb/package.json',

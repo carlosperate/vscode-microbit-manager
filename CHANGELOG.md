@@ -2,6 +2,8 @@
 
 ## v0.7.1 - Unreleased
 
+- The bundled nRF52833 register description uses the `.svd.xml` suffix so
+  web servers can recognise and compress it as XML.
 - Removed the Web Serial fallback for the serial terminal, it wasn't working
   on Firefox, and not needed on Chrome-based browsers.
 - Add `--oldest-vscode` desktop tests flag to run on oldest VS Code supported.

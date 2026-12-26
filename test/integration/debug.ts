@@ -277,7 +277,7 @@ export async function checkTheConfigurationNamesTheSvd(manager: vscode.Extension
 	const folder = vscode.workspace.workspaceFolders?.[0];
 	const launch = { type: TYPE, request: 'launch', name: 'SVD', program: '${workspaceFolder}/debug/program.elf' };
 	const named = (await resolveDebugConfiguration(folder, { ...launch }, manager.extensionUri))?.definitionPath as string;
-	const expected = vscode.Uri.joinPath(manager.extensionUri, 'assets', 'nrfx', 'nrf52833.svd').toString();
+	const expected = vscode.Uri.joinPath(manager.extensionUri, 'assets', 'nrfx', 'nrf52833.svd.xml').toString();
 	let text = '';
 	try {
 		text = named.startsWith('http')
