@@ -73,7 +73,7 @@ export function getBuildOptions(outDir = root) {
 			entryPoints: [path.join(root, 'src', 'node', 'gdbWorker.ts')],
 			outfile: path.join(outDir, 'dist', 'gdb-worker-node.js'),
 			platform: 'node',
-			target: 'node18',
+			target: 'node22',
 			external: ['./gdb.js'],
 		},
 		{
@@ -86,7 +86,7 @@ export function getBuildOptions(outDir = root) {
 			// Every `navigator` read in this bundle, the libraries' included, gets this one.
 			inject: [path.join(root, 'src', 'node', 'navigator.ts')],
 			// The oldest node any editor meeting `engines.vscode` runs its host on.
-			target: 'node18',
+			target: 'node22',
 			// `module` ahead of node's own default, so both bundles get the same
 			// build of a dependency rather than two that can drift apart.
 			mainFields: ['module', 'main'],

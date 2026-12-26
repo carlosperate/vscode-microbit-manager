@@ -97,16 +97,23 @@ Releases are built and published via CI, triggered by a GitHub Release.
 
 `engines.vscode` is `^1.103.0`, the first desktop VS Code that can run the debugger (WebAssembly
 JSPI). It is one value for the web and the desktop, and a host below it skips the extension, loaded
-as a built-in or not, so the micro:bit Web IDE has to run 1.103 or later. Its Node is older than the
-`@types/node` this compiles against, so a Node API newer than it compiles here and throws there.
-Running against the floor is the only thing that catches it:
+as a built-in or not, so the micro:bit Web IDE has to run 1.103 or later.
+
+VS Code 1.103 runs Node 22.17, so `@types/node` is pinned to `~22.17.0` and a newer Node API fails
+`npm run typecheck`. Move the two together, with `@types/vscode`. The types say nothing about the
+bundled dependencies, or an API that behaves differently there, so run against the floor as well:
 
 ```sh
-npm run desktop -- --vscode-version=1.103.0
+npm run desktop -- --oldest-vscode
+npm run test:integration:desktop -- --oldest-vscode   # CI runs this one
 ```
 
-The flag reaches the launcher through npm, and going via the script is what builds first: running
+It reads the version from `engines.vscode`; `--vscode-version=<version>` runs any other. The flag
+reaches the launcher through npm, and going via the script is what builds first: running
 `config/desktop.mjs` by hand launches whatever `dist/` happens to hold.
+
+`npm test` needs Node 24, in CI as well: GDB needs WebAssembly features that VS Code's Node 22 has and
+plain Node only has from 24.
 
 Every interactive launch starts as a fresh install: the launcher removes the bench's own profile,
 `.vscode-test/user-data` and `.vscode-test/extensions` in this checkout, or the `mbmgr-` fallback in

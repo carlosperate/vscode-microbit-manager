@@ -42,11 +42,13 @@ const testing = process.argv.includes('--test');
 const alongside = process.argv
 	.filter((argument) => argument.startsWith('--extensionPath='))
 	.flatMap((argument) => extensionsIn(argument.slice('--extensionPath='.length), root));
-// `engines.vscode` is the floor, and its node is far older than the @types/node
-// this compiles against, so a node API newer than it compiles and then throws.
-// Only running there catches that: `--vscode-version=1.103.0`.
+// `--oldest-vscode` runs the first version `engines.vscode` allows, `--vscode-version=<version>` any
+// other. Only a run on the oldest shows a bundled package that needs a newer Node.
+const { engines } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const versionArgument = process.argv.find((argument) => argument.startsWith('--vscode-version='));
-const version = versionArgument?.slice('--vscode-version='.length);
+const version = process.argv.includes('--oldest-vscode')
+	? engines.vscode.replace('^', '')
+	: versionArgument?.slice('--vscode-version='.length);
 // Published extensions installed into the fresh profile, `--installExtension=<vsix>`,
 // repeatable. A local VSIX, so a launch costs nothing on the network however often
 // the profile is wiped; `config/extension-cache.mjs` is what keeps them.

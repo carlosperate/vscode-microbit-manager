@@ -4,6 +4,7 @@
 
 - Removed the Web Serial fallback for the serial terminal, it wasn't working
   on Firefox, and not needed on Chrome-based browsers.
+- Add `--oldest-vscode` desktop tests flag to run on oldest VS Code supported.
 
 ## v0.7.0 - 2026/12/11
 

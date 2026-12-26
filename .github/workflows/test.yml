@@ -50,8 +50,11 @@ jobs:
           npm run test:integration | tee web-integration.log
           grep -q "ALL PASSED" web-integration.log
 
-      - name: Integration tests, desktop VS Code
+      - name: Integration tests, latest desktop VS Code
         run: ${{ matrix.xvfb }} npm run test:integration:desktop
+
+      - name: Integration tests, oldest desktop VS Code supported
+        run: ${{ matrix.xvfb }} npm run test:integration:desktop -- --oldest-vscode
 
   vcruntime:
     uses: ./.github/workflows/vcruntime.yml
